@@ -10,6 +10,8 @@ Este repositorio es un motor de diapositivas en HTML, CSS y JavaScript sin paso 
 
 - Si tu agente admite skills, carga `.agents/skills/crear-presentacion/SKILL.md` (enlace a `.claude/skills/crear-presentacion/`): tiene la plantilla lista, el catálogo de piezas y efectos (incluidos `secuencia` y `vc-plot`, que aceptan tus datos) y un ejemplo de efecto con datos en el HTML.
 
+- En opencode no hay que configurar nada: `opencode.jsonc` ya declara el modelo local y el servidor MCP (sus herramientas aparecen como `motor_<nombre>`). Los campos de `diapositiva_desde_spec` están en la ficha del final de este archivo.
+
 - No leas `atlas/original/index.html` entero: tiene cientos de líneas. Usa como referencia `decks/motor-pruebas/index.html` o busca con `grep` la parte que necesites.
 - No toques `engine/`, `themes/tokens.css` ni `themes/meta.js`. Los dos últimos se generan.
 - Trabaja solo dentro de `decks/<nombre>/` y, si hace falta un efecto nuevo, en `fx/<nombre>.js`.
@@ -226,3 +228,30 @@ Edita `themes/source.json` y ejecuta `node tools/build-themes.mjs --report`. No 
 - [ ] No hay colores literales; solo tokens.
 - [ ] Los datos inventados están marcados como de ejemplo o sintéticos.
 - [ ] Verificado en dos estilos y en claro y oscuro, sin errores de consola ni desbordes (o se ha avisado de que no se pudo).
+
+<!-- ficha-tipos:inicio (generado, no editar a mano) -->
+## Campos de `diapositiva_desde_spec`
+
+Usa **exactamente** estos nombres de campo dentro de `spec`; no inventes otros. Los números van sin comillas (`"valor": 847`, no `"847"`). Un campo con `?` es opcional.
+
+Comunes a todos los tipos: `tipo`, `id` (minúsculas y guiones), `seccion`, `titulo` (máx. 40 caracteres), `kicker?`, `notas?`.
+
+- **portada** · `lead?`: texto; `fondo?`: texto; `semilla?`: entero
+- **separador** · `lead?`: texto; `fondo?`: texto; `semilla?`: entero
+- **cierre** · `lead?`: texto; `fondo?`: texto
+- **cifra** · `valor`: número; `prefijo?`: texto; `sufijo?`: texto; `decimales?`: entero; `etiqueta?`: texto; `delta?`: {texto: texto, sentido: "sube" | "baja"}; `texto?`: texto; `nota?`: texto
+- **cifras** · `items`: lista de {valor: número, prefijo?: texto, sufijo?: texto, decimales?: entero, etiqueta: texto} (mín. 2 máx. 4); `nota?`: texto; `pasos?`: booleano
+- **tarjetas** · `items`: lista de {titulo: texto, texto: texto, etiqueta?: texto} (mín. 2 máx. 4); `nota?`: texto; `pasos?`: booleano
+- **problema** · `problema`: {titulo: texto, texto: texto}; `solucion`: {titulo: texto, texto: texto}; `claves?`: lista de texto (máx. 5); `pasos?`: booleano
+- **proceso** · `pasos_proceso`: lista de {titulo: texto, detalle?: texto} (mín. 2 máx. 6); `vertical?`: booleano; `texto?`: texto; `pasos?`: booleano
+- **comparacion** · `columnas`: lista de {titulo: texto, etiqueta?: texto, puntos: lista de texto (máx. 5)} (mín. 2 máx. 3); `destacar?`: entero; `pasos?`: booleano
+- **grafico** · `grafico`: {tipo?: "barras" | "columnas" | "lineas" | "dispersion", datos?: lista de [texto, número], etiquetas?: lista de texto, x?: lista de número, series?: lista de {nombre: texto, valores?: lista de cualquiera, puntos?: lista de [número, número]}, unidad?: texto (máx. 60), dec?: entero, ejeX?: texto, ejeY?: texto, resalta?: lista de texto, orden?: "desc" | "asc", apilar?: booleano, cero?: booleano, valores?: booleano}; `texto?`: texto; `nota?`: texto
+- **tabla** · `columnas`: lista de texto (mín. 2); `filas`: lista de lista de cualquiera (mín. 1 máx. 8); `resaltar?`: lista de entero; `nota?`: texto
+- **imagen** · `src`: texto; `alt`: texto; `pie?`: texto; `texto?`: texto
+- **terminal** · `lineas`: lista de {cmd?: booleano, texto: texto} (mín. 1 máx. 14); `ventana?`: texto; `texto?`: texto
+- **cita** · `texto`: texto; `autor?`: texto
+- **checklist** · `items`: lista de {texto: texto, estado?: "hecho" | "revisar" | "fallo" | "en curso" | "pendiente"} (mín. 2 máx. 6); `texto?`: texto; `pasos?`: booleano
+- **libre** · `cuerpo`: texto; `cuerpoClase?`: texto; `fx?`: texto
+
+Ejemplo: `{"deck": "ventas", "spec": {"tipo": "cifra", "id": "pedidos", "seccion": "Datos", "titulo": "Pedidos del trimestre", "valor": 12480, "delta": {"texto": "+18 %", "sentido": "sube"}}}`
+<!-- ficha-tipos:fin -->

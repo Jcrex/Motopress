@@ -159,6 +159,12 @@ Los fondos de Cromo, Arcilla y Nube usan WebGL. Si el navegador no da contexto W
 
 `tools/mcp/servidor.mjs` expone el motor a cualquier agente con MCP (Claude Code lo carga desde `.mcp.json`; antes, `npm install`). Herramientas: `catalogo`, `listar_decks`, `crear_deck`, `indice`, `leer_diapositiva`, `diapositiva_desde_spec`, `escribir_diapositiva`, `borrar_diapositiva`, `mover_diapositiva`, `revisar`, `capturar` (devuelve la imagen), `verificar` y `empaquetar`; recursos `motor://guia` y `motor://catalogo`; prompt `nueva-presentacion`. Para portar componentes de react-bits: `rb_buscar`, `rb_ficha`, `rb_codigo`, `rb_tecnica` y `rb_preparar` (leen `planning/atlas/atlas.db` y el clon de `RB_PATH`, por defecto `~/Proyectos/react-bits`; guía en la skill `portar-react-bits`). `diapositiva_desde_spec` convierte un JSON de un tipo (portada, problema, cifra, cifras, tarjetas, proceso, comparacion, grafico, tabla, imagen, terminal, cita, checklist, separador, cierre, libre) en HTML con las clases `tp-` de `engine.css`. Ejemplos de todos en `decks/motor-pruebas/` (sección «Tipos»).
 
+### opencode con un modelo local
+
+`opencode.jsonc` deja el repositorio listo para trabajar en opencode con un modelo local con visión (Qwen3.8-27B a 3,0 bpw, 64k de contexto, servido por Ollama en el puerto 11435): declara el proveedor, los modelos `motor/q38-64k` y `motor/q38-32k` y el servidor MCP `motor` con herramientas nativas (`codemode: false`). opencode carga además `AGENTS.md` y las skills de `.claude/skills`. La elección del modelo, cómo se sirve y las medidas están en `~/Proyectos/modelo-llm-optimizado` (`planning/RETOMAR.md`); antes de abrir opencode hay que arrancar allí `scripts/servidor.sh`.
+
+Ollama elimina el `oneOf` del esquema de `diapositiva_desde_spec` y el modelo recibe `"spec": {}`. Por eso `AGENTS.md` termina con una ficha de los campos de cada tipo, entre las marcas `ficha-tipos:inicio` y `ficha-tipos:fin`. Está generada desde el propio MCP: no la edites a mano y, cuando cambien los tipos de `tools/mcp/tipos.mjs`, regenérala con `.venv/bin/python scripts/ficha_tipos.py --instalar` desde `~/Proyectos/modelo-llm-optimizado`.
+
 ### react-bits
 
 Al actualizar el clon (`git -C ~/Proyectos/react-bits pull`), ejecuta `python3 planning/atlas/react_bits.py`: recalcula las fichas técnicas, conserva el progreso del Atlas y avisa de los componentes nuevos, que necesitan veredicto en los informes de `planning/atlas/react-bits/`.

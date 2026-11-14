@@ -1,0 +1,45 @@
+// Configuración de opencode para trabajar en el motor con el modelo optimizado.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "motor/q38-64k",
+  "providers": {
+    // Instancia privada de Ollama con caché de contexto en 8 bits (scripts/servidor.sh).
+    // Si pasas OLLAMA_KV_CACHE_TYPE=q8_0 al servicio del sistema, cambia el puerto a 11434.
+    "motor": {
+      "name": "Ollama · motor",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "http://127.0.0.1:11435/v1" },
+      "models": {
+        "q38-64k": {
+          "modelID": "motor-q38-iq3xxs:64k",
+          "name": "Qwen3.8-27B 3,0 bpw · 64k · visión",
+          "limit": { "context": 65536, "output": 16384 },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "toggle": true, "effort": ["low", "medium", "high"] }
+          }
+        },
+        "q38-32k": {
+          "modelID": "motor-q38-iq3xxs:32k",
+          "name": "Qwen3.8-27B 3,0 bpw · 32k · visión",
+          "limit": { "context": 32768, "output": 8192 },
+          "capabilities": { "tools": true, "input": ["text", "image"], "output": ["text"],
+            "reasoning": { "supported": true, "toggle": true, "effort": ["low", "medium", "high"] } }
+        }
+      }
+    }
+  },
+  "mcp": {
+    "servers": {
+      "motor": {
+        "type": "local",
+        "command": ["node", "tools/mcp/servidor.mjs"],
+        // Herramientas nativas en lugar de «code mode»: un modelo local acierta más llamando a la
+        // herramienta directamente, y así las capturas vuelven como imagen.
+        "codemode": false
+      }
+    }
+  }
+}

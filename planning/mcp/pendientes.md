@@ -21,7 +21,7 @@ Fecha: 2026-11-08. Recoge lo que falta o conviene mejorar en el servidor MCP (`t
 | 11 | Leer y escribir `deck.css` desde el MCP, con revisión | media | 2 h |
 | 12 | `rb_preparar`: uniforms completos, LogoLoop y destino `reveal` | media | medio día |
 | 13 | `revisar`: comprobaciones de las piezas por pasos | media | 2 h |
-| 14 | Probar `diapositiva_desde_spec` con un modelo pequeño o local | media | medio día |
+| 14 | ~~Probar `diapositiva_desde_spec` con un modelo pequeño o local~~ (hecho; deja mejoras del esquema) | media | — |
 | 15 | Probar las skills con agentes (con y sin skill) | media | medio día |
 | 16 | Skill `crear-presentacion`: tabla react-bits → pieza y flujo «mejorar un deck» | alta | 1 h |
 | 17 | Documentar cómo se invocan skills, MCP y prompts | alta | 30 min |
@@ -127,10 +127,20 @@ Errores que hoy solo se ven en las capturas:
 
 ### 14. Probar `diapositiva_desde_spec` con un modelo pequeño
 
-Es el criterio pendiente de la fase 4 del estudio. Prueba: el prompt `nueva-presentacion` con Haiku o con un modelo local.
+**Hecho el 2026-11-14** con Qwen3.8-27B cuantizado a 3,0 bpw en Ollama (arnés, tareas y resultados en `~/Proyectos/modelo-llm-optimizado`, `planning/05-resultados.md`).
 
-- Medir: errores de `revisar`, diapositivas que hay que rehacer y llamadas por diapositiva.
-- Comparar con un modelo grande escribiendo HTML.
+- Sin ayuda, solo 4 de 10 llamadas se aceptaban a la primera. Causa: Ollama elimina el `oneOf` del esquema y el modelo recibe `"spec": {}`, así que inventa los campos (`"valor": "847"`, `delta-direccion`, `estado: "ok"`). Le ocurre a cualquier modelo servido por Ollama.
+- Con una ficha de los campos de cada tipo en `AGENTS.md` (generada desde el MCP, ver README): 10 de 10 llamadas, 6 de 6 tareas de agente y 7 de 7 de visión sobre capturas.
+- Queda por hacer la comparación con un modelo grande escribiendo HTML.
+
+Mejoras del MCP que harían innecesaria la ficha, por orden de rentabilidad:
+
+1. Esquema de `spec` sin `oneOf` en la raíz: objeto plano con `tipo` como `enum` y la validación por tipo solo en el servidor, o los campos de cada tipo en la `description` de la herramienta.
+2. Errores de validación que devuelvan los campos válidos del tipo en lugar del mensaje genérico de zod.
+3. Tolerancia: `z.coerce.number()` en los campos numéricos y alias para los errores repetidos (`direccion` → `sentido`, `ok`/`err` → `hecho`/`fallo`).
+4. `catalogo({ parte: 'tipos' })` con los campos de cada tipo, no solo los nombres.
+
+Visto de paso: un item de `checklist` con `estado: "pendiente"` se dibuja con la etiqueta «en curso».
 
 ### 18. Contexto
 
