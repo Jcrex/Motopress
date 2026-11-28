@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { McpServer } from '@modelcontextprotocol/server';
+import { McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { loadSkills } from '@modelcontextprotocol/server/ext/skills/node';
 import { z } from 'zod';
@@ -72,6 +72,22 @@ server.registerResource('guia', 'motor://guia', { title: 'Guía para crear prese
   async (uri) => ({ contents: [{ uri: uri.href, text: fs.readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8') }] }));
 server.registerResource('catalogo', 'motor://catalogo', { title: 'Catálogo de piezas, gráficos y efectos', mimeType: 'text/markdown' },
   async (uri) => ({ contents: [{ uri: uri.href, text: fs.readFileSync(path.join(SKILL, 'catalogo.md'), 'utf8') }] }));
+
+// Carácter de cada estilo (themes/source.json): para elegir estilo sin abrir el CSS.
+server.registerResource('estilos', 'motor://estilos', { title: 'Estilos del motor', mimeType: 'text/markdown' }, async (uri) => {
+  const src = JSON.parse(fs.readFileSync(path.join(ROOT, 'themes/source.json'), 'utf8'));
+  const md = src.styles.map((e) => `## ${e.id} · ${e.full || e.name}\n\n${e.mood || ''}\n\n- Armonía: ${e.harmony || '—'}\n- Fuentes: ${Object.values(e.fontNames || {}).filter((v, i, a) => a.indexOf(v) === i).join(', ') || '—'}\n- Movimiento: ${e.motion?.easeNote || e.motion?.dur || '—'}${e.refs?.length ? `\n- Referencias: ${e.refs.join('; ')}` : ''}`).join('\n\n');
+  return { contents: [{ uri: uri.href, text: `# Estilos (data-style)\n\n${md}\n` }] };
+});
+// Índice de un deck como recurso: ahorra la llamada a indice en clientes que precargan recursos.
+server.registerResource('deck', new ResourceTemplate('motor://deck/{nombre}', {
+  list: async () => ({ resources: listarDecks().map((d) => ({ uri: `motor://deck/${d}`, name: d, mimeType: 'application/json' })) }),
+  complete: { nombre: (v) => listarDecks().filter((d) => d.startsWith(v || '')) },
+}), { title: 'Índice de un deck', mimeType: 'application/json' }, async (uri, { nombre }) => {
+  rutaDeck(nombre);
+  const r = revisar(nombre);
+  return { contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify({ deck: r.deck, errores: r.errores, avisos: r.avisos, diapositivas: r.indice }, null, 2) }] };
+});
 
 /* ---------- herramientas ---------- */
 server.registerTool('catalogo', {
@@ -272,6 +288,34 @@ server.registerPrompt('nueva-presentacion', {
 4. diapositiva_desde_spec para cada diapositiva, en orden. Títulos de ~28 caracteres; datos que no vengan del usuario, marcados como «Datos de ejemplo».
 5. revisar y corregir; capturar las diapositivas en claro y en oscuro y arreglar lo que se vea mal.
 6. empaquetar al final.` } }],
+}));
+
+server.registerPrompt('mejorar-deck', {
+  title: 'Mejorar un deck',
+  description: 'Recorre un deck existente y cambia cada diapositiva por la pieza o el tipo que mejor la cuenta.',
+  argsSchema: z.object({ deck: z.string() }),
+}, ({ deck }) => ({
+  messages: [{ role: 'user', content: { type: 'text', text: `Mejora el deck «${deck}» del motor sin cambiar su contenido.
+1. indice del deck y revisar: anota errores y avisos.
+2. Lee catalogo (parte="piezas"), incluida la tabla «Equivalencias con react-bits», y, si hace falta, rb_buscar con estado=portado.
+3. Para cada diapositiva, mira su forma (cifra, proceso, imagen, tarjetas, estado, comparación) y elige la pieza o el tipo de diapositiva_desde_spec que mejor la cuenta. Una idea por diapositiva.
+4. Sustituye con escribir_diapositiva (mismo id) o diapositiva_desde_spec. No inventes datos: los que no vengan del deck, marcados como «Datos de ejemplo».
+5. revisar y capturar cada diapositiva cambiada, en claro y en oscuro; arregla lo que se vea mal.
+6. Resume qué cambiaste y por qué.` } }],
+}));
+
+server.registerPrompt('portar-componente', {
+  title: 'Portar un componente de react-bits',
+  description: 'Flujo de la skill portar-react-bits para clientes sin skills: de la ficha al port experimental revisado.',
+  argsSchema: z.object({ nombre: z.string().describe('Nombre en react-bits, p. ej. GlitchText') }),
+}, ({ nombre }) => ({
+  messages: [{ role: 'user', content: { type: 'text', text: `Porta «${nombre}» de react-bits al motor.
+1. Lee la skill skill://portar-react-bits/SKILL.md (y su recetas.md, o el recurso motor://react-bits/recetas).
+2. rb_ficha de «${nombre}»: veredicto, props, técnicas y qué hay ya en el motor. Si ya está portado o una pieza lo cubre (catalogo, tabla de equivalencias), dilo y para.
+3. rb_codigo con parte="resumen" y después las partes que necesites (shaders, bucle, props); rb_tecnica para cada técnica.
+4. rb_preparar con el destino adecuado (pintor, pieza, efecto o titulo): escribe fx/experimental/<nombre>.js con el contrato y el esqueleto.
+5. Completa los TODO: colores solo con tokens (api.tok), render() deja el estado final y play() solo anima, y respeta api.reduced.
+6. Pruébalo en el Atlas Completo (atlas/completo) con revisar y capturar en los estilos que encajan; no lo uses en decks hasta que pase a estable.` } }],
 }));
 
 /* ---------- skills (SEP-2640): .claude/skills servidas como skill://<nombre>/… ---------- */

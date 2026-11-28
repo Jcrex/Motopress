@@ -1,0 +1,1732 @@
+{
+ "tools": [
+  {
+   "name": "catalogo",
+   "title": "Catálogo del motor",
+   "description": "Devuelve lo que se puede usar: tipos de diapositiva para diapositiva_desde_spec, estilos, efectos registrados y el catálogo de piezas y gráficos con su marcado.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "parte": {
+      "default": "todo",
+      "description": "tipos: solo los tipos de diapositiva con los campos de cada uno; piezas: solo el catálogo HTML",
+      "type": "string",
+      "enum": [
+       "todo",
+       "tipos",
+       "piezas"
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "listar_decks",
+   "title": "Listar decks",
+   "description": "Lista los decks de decks/.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {}
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "crear_deck",
+   "title": "Crear deck",
+   "description": "Crea decks/<nombre>/index.html vacío desde la plantilla (motor, piezas, gráficos y notas ya cargados) y deck.css. Después añade diapositivas con diapositiva_desde_spec.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Carpeta del deck: minúsculas y guiones"
+     },
+     "titulo": {
+      "type": "string",
+      "description": "Título del documento (<title>)"
+     },
+     "estilo": {
+      "default": "suizo",
+      "description": "Estilo por defecto",
+      "type": "string",
+      "enum": [
+       "rice",
+       "noche",
+       "suizo",
+       "aurora",
+       "cromo",
+       "arcilla",
+       "nube",
+       "termica",
+       "celula",
+       "matriz"
+      ]
+     },
+     "estilos": {
+      "description": "Estilos que se pueden elegir con la tecla S, en orden",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "rice",
+        "noche",
+        "suizo",
+        "aurora",
+        "cromo",
+        "arcilla",
+        "nube",
+        "termica",
+        "celula",
+        "matriz"
+       ]
+      }
+     },
+     "extras": {
+      "description": "Opcional: katex, vc (fórmulas y fx/vc.js), d3-sankey, d3-cloud o rutas fx/<efecto>.js (también fx/experimental/…, solo para pruebas)",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "nombre",
+     "titulo"
+    ]
+   }
+  },
+  {
+   "name": "indice",
+   "title": "Índice del deck",
+   "description": "Diapositivas del deck en orden (id, sección, título, efecto, pasos) y número de errores y avisos.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "deck": {
+      "type": "string",
+      "description": "Nombre del deck en decks/ (p. ej. «roscon-2026»)"
+     }
+    },
+    "required": [
+     "deck"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "leer_diapositiva",
+   "title": "Leer diapositiva",
+   "description": "Devuelve el HTML de una <section class=\"slide\"> por su id.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "deck": {
+      "type": "string",
+      "description": "Nombre del deck en decks/ (p. ej. «roscon-2026»)"
+     },
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "deck",
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "diapositiva_desde_spec",
+   "title": "Diapositiva desde especificación",
+   "description": "Crea o sustituye una diapositiva a partir de datos estructurados, sin escribir HTML. Tipos: portada, separador, cierre, cifra, cifras, tarjetas, problema, proceso, comparacion, grafico, tabla, imagen, terminal, cita, checklist, libre. Revisa el resultado y no guarda si añade errores. Con solo_html devuelve el HTML sin guardarlo.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "deck": {
+      "type": "string",
+      "description": "Nombre del deck en decks/ (p. ej. «roscon-2026»)"
+     },
+     "spec": {
+      "oneOf": [
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "portada"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "lead": {
+          "type": "string"
+         },
+         "fondo": {
+          "description": "data-painter: grano, hilos, radar, topo, isolineas, escaner, velo…",
+          "type": "string",
+          "pattern": "^[a-z0-9:\\s-]+$"
+         },
+         "semilla": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "separador"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "lead": {
+          "type": "string"
+         },
+         "fondo": {
+          "type": "string",
+          "pattern": "^[a-z0-9:\\s-]+$"
+         },
+         "semilla": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "cierre"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "lead": {
+          "type": "string"
+         },
+         "fondo": {
+          "type": "string",
+          "pattern": "^[a-z0-9:\\s-]+$"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "cifra"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "valor": {
+          "type": "number"
+         },
+         "prefijo": {
+          "type": "string"
+         },
+         "sufijo": {
+          "type": "string"
+         },
+         "decimales": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+         },
+         "etiqueta": {
+          "type": "string"
+         },
+         "delta": {
+          "type": "object",
+          "properties": {
+           "texto": {
+            "type": "string"
+           },
+           "sentido": {
+            "type": "string",
+            "enum": [
+             "sube",
+             "baja"
+            ]
+           }
+          },
+          "required": [
+           "texto",
+           "sentido"
+          ]
+         },
+         "texto": {
+          "description": "Explicación lateral",
+          "type": "string"
+         },
+         "nota": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "valor"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "cifras"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "items": {
+          "minItems": 2,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "valor": {
+             "type": "number"
+            },
+            "prefijo": {
+             "type": "string"
+            },
+            "sufijo": {
+             "type": "string"
+            },
+            "decimales": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 20
+            },
+            "etiqueta": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "valor",
+            "etiqueta"
+           ]
+          }
+         },
+         "nota": {
+          "type": "string"
+         },
+         "pasos": {
+          "description": "Revela los elementos uno a uno con →",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "items"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "tarjetas"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "items": {
+          "minItems": 2,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "titulo": {
+             "type": "string"
+            },
+            "texto": {
+             "type": "string"
+            },
+            "etiqueta": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "titulo",
+            "texto"
+           ]
+          }
+         },
+         "nota": {
+          "type": "string"
+         },
+         "pasos": {
+          "description": "Revela los elementos uno a uno con →",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "items"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "problema"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "problema": {
+          "type": "object",
+          "properties": {
+           "titulo": {
+            "type": "string"
+           },
+           "texto": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "titulo",
+           "texto"
+          ]
+         },
+         "solucion": {
+          "type": "object",
+          "properties": {
+           "titulo": {
+            "type": "string"
+           },
+           "texto": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "titulo",
+           "texto"
+          ]
+         },
+         "claves": {
+          "description": "Chips con ideas clave",
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "pasos": {
+          "description": "Revela los elementos uno a uno con →",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "problema",
+         "solucion"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "proceso"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "pasos_proceso": {
+          "minItems": 2,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "titulo": {
+             "type": "string"
+            },
+            "detalle": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "titulo"
+           ]
+          }
+         },
+         "vertical": {
+          "type": "boolean"
+         },
+         "texto": {
+          "type": "string"
+         },
+         "pasos": {
+          "description": "Revela los elementos uno a uno con →",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "pasos_proceso"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "comparacion"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "columnas": {
+          "minItems": 2,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "titulo": {
+             "type": "string"
+            },
+            "etiqueta": {
+             "type": "string"
+            },
+            "puntos": {
+             "maxItems": 5,
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           },
+           "required": [
+            "titulo",
+            "puntos"
+           ]
+          }
+         },
+         "destacar": {
+          "description": "Índice (0…) de la columna destacada",
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         "pasos": {
+          "description": "Revela los elementos uno a uno con →",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "columnas"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "grafico"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "grafico": {
+          "type": "object",
+          "properties": {
+           "tipo": {
+            "default": "barras",
+            "type": "string",
+            "enum": [
+             "barras",
+             "columnas",
+             "lineas",
+             "dispersion"
+            ]
+           },
+           "datos": {
+            "description": "Una serie: [[etiqueta, valor], …]",
+            "type": "array",
+            "items": {
+             "type": "array",
+             "prefixItems": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "number"
+              }
+             ],
+             "items": false,
+             "minItems": 2,
+             "maxItems": 2
+            }
+           },
+           "etiquetas": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "x": {
+            "description": "lineas: eje x numérico en lugar de etiquetas",
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "series": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "nombre": {
+               "type": "string"
+              },
+              "valores": {
+               "type": "array",
+               "items": {
+                "type": [
+                 "number",
+                 "null"
+                ]
+               }
+              },
+              "puntos": {
+               "type": "array",
+               "items": {
+                "type": "array",
+                "prefixItems": [
+                 {
+                  "type": "number"
+                 },
+                 {
+                  "type": "number"
+                 }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+               }
+              }
+             },
+             "required": [
+              "nombre"
+             ]
+            }
+           },
+           "unidad": {
+            "description": "Sufijo: \" ms\", \" %\" (si es larga, va en el título del eje)",
+            "type": "string",
+            "maxLength": 60
+           },
+           "dec": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+           },
+           "ejeX": {
+            "type": "string"
+           },
+           "ejeY": {
+            "type": "string"
+           },
+           "resalta": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "orden": {
+            "type": "string",
+            "enum": [
+             "desc",
+             "asc"
+            ]
+           },
+           "apilar": {
+            "type": "boolean"
+           },
+           "cero": {
+            "type": "boolean"
+           },
+           "valores": {
+            "type": "boolean"
+           }
+          }
+         },
+         "texto": {
+          "description": "Lectura del gráfico, en el lateral",
+          "type": "string"
+         },
+         "nota": {
+          "description": "Fuente o «Datos de ejemplo»",
+          "type": "string"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "grafico"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "tabla"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "columnas": {
+          "minItems": 2,
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "filas": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+           "type": "array",
+           "items": {
+            "type": [
+             "string",
+             "number"
+            ]
+           }
+          }
+         },
+         "resaltar": {
+          "description": "Índices de filas destacadas",
+          "type": "array",
+          "items": {
+           "type": "integer",
+           "minimum": -9007199254740991,
+           "maximum": 9007199254740991
+          }
+         },
+         "nota": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "columnas",
+         "filas"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "imagen"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "src": {
+          "type": "string",
+          "description": "Ruta relativa al deck (assets/…) o URL"
+         },
+         "alt": {
+          "type": "string"
+         },
+         "pie": {
+          "type": "string"
+         },
+         "texto": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "src",
+         "alt"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "terminal"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "lineas": {
+          "minItems": 1,
+          "maxItems": 14,
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "cmd": {
+             "type": "boolean"
+            },
+            "texto": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "texto"
+           ]
+          }
+         },
+         "ventana": {
+          "description": "Título de la ventana",
+          "type": "string"
+         },
+         "texto": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "lineas"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "cita"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "texto": {
+          "type": "string"
+         },
+         "autor": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "texto"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "checklist"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "items": {
+          "minItems": 2,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "texto": {
+             "type": "string"
+            },
+            "estado": {
+             "default": "hecho",
+             "type": "string",
+             "enum": [
+              "hecho",
+              "revisar",
+              "fallo",
+              "en curso",
+              "pendiente"
+             ]
+            }
+           },
+           "required": [
+            "texto"
+           ]
+          }
+         },
+         "texto": {
+          "type": "string"
+         },
+         "pasos": {
+          "description": "Revela los elementos uno a uno con →",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "items"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "const": "libre"
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "description": "id único de la diapositiva"
+         },
+         "seccion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sección (agrupa diapositivas y alimenta la agenda)"
+         },
+         "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Título de una línea: ~28 caracteres como máximo (24 en portadas)"
+         },
+         "kicker": {
+          "description": "Antetítulo corto en minúsculas: «bloque · contexto»",
+          "type": "string"
+         },
+         "notas": {
+          "description": "Notas del orador (tecla N); admite varios párrafos separados por línea en blanco",
+          "type": "string"
+         },
+         "cuerpo": {
+          "type": "string",
+          "description": "HTML del interior de <div class=\"s-body …\">"
+         },
+         "cuerpoClase": {
+          "description": "Clases extra de .s-body: cols, cols even, stack…",
+          "type": "string",
+          "pattern": "^[\\w\\s-]*$"
+         },
+         "fx": {
+          "type": "string",
+          "pattern": "^[\\w\\s-]*$"
+         }
+        },
+        "required": [
+         "tipo",
+         "id",
+         "seccion",
+         "titulo",
+         "cuerpo"
+        ]
+       }
+      ]
+     },
+     "despues_de": {
+      "description": "id tras el que colocarla; sin él, una nueva va antes del cierre y una existente se sustituye en su sitio",
+      "type": "string"
+     },
+     "solo_html": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "deck",
+     "spec"
+    ]
+   }
+  },
+  {
+   "name": "escribir_diapositiva",
+   "title": "Escribir diapositiva (HTML)",
+   "description": "Crea o sustituye una diapositiva con HTML propio: exactamente una <section class=\"slide\" id=\"…\" data-section=\"…\" data-title=\"…\">. Para lo que los tipos no cubren (piezas, SVG con secuencia, vc-plot). Revisa y no guarda si añade errores salvo con forzar.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "deck": {
+      "type": "string",
+      "description": "Nombre del deck en decks/ (p. ej. «roscon-2026»)"
+     },
+     "html": {
+      "type": "string"
+     },
+     "despues_de": {
+      "description": "id tras el que colocarla; sin él, una nueva va antes del cierre y una existente se sustituye en su sitio",
+      "type": "string"
+     },
+     "forzar": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "deck",
+     "html"
+    ]
+   }
+  },
+  {
+   "name": "borrar_diapositiva",
+   "title": "Borrar diapositiva",
+   "description": "Quita una diapositiva del deck.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "deck": {
+      "type": "string",
+      "description": "Nombre del deck en decks/ (p. ej. «roscon-2026»)"
+     },
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "deck",
+     "id"
+    ]
+   },
+   "annotations": {
+    "destructiveHint": true
+   }
+  },
+  {
+   "name": "mover_diapositiva",
+   "title": "Mover diapositiva",
+   "description": "Coloca una diapositiva justo después de otra.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "deck": {
+      "type": "string",
+      "description": "Nombre del deck en decks/ (p. ej. «roscon-2026»)"
+     },
+     "id": {
+      "type": "string"
+     },
+     "despues_de": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "deck",
+     "id",
+     "despues_de"
+    ]
+   }
+  },
+  {
+   "name": "revisar",
+   "title": "Revisar deck",
+   "description": "Revisión estática, sin navegador: atributos, scripts, efectos, colores literales, tamaños, títulos largos y JSON de los gráficos.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "deck": {
+      "type": "string",
+      "description": "Nombre del deck en decks/ (p. ej. «roscon-2026»)"
+     }
+    },
+    "required": [
+     "deck"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "capturar",
+   "title": "Capturar diapositiva",
+   "description": "Devuelve la imagen de una diapositiva (960×540) en un estilo, modo y paso, con los elementos que se salen del lienzo y los errores de consola. Úsala para mirar cada diapositiva que crees.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "deck": {
+      "type": "string",
+      "description": "Nombre del deck en decks/ (p. ej. «roscon-2026»)"
+     },
+     "id": {
+      "type": "string"
+     },
+     "estilo": {
+      "description": "Por defecto, el del deck",
+      "type": "string",
+      "enum": [
+       "rice",
+       "noche",
+       "suizo",
+       "aurora",
+       "cromo",
+       "arcilla",
+       "nube",
+       "termica",
+       "celula",
+       "matriz"
+      ]
+     },
+     "modo": {
+      "default": "light",
+      "type": "string",
+      "enum": [
+       "light",
+       "dark"
+      ]
+     },
+     "paso": {
+      "default": "ultimo",
+      "description": "primero, ultimo o un número de pasos revelados",
+      "type": "string"
+     }
+    },
+    "required": [
+     "deck",
+     "id"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "verificar",
+   "title": "Verificar deck",
+   "description": "Recorre todas las diapositivas en varios estilos y en claro y oscuro; guarda las capturas en output/capturas/<deck>/ y devuelve los problemas, con la imagen de hasta 4 diapositivas afectadas.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "deck": {
+      "type": "string",
+      "description": "Nombre del deck en decks/ (p. ej. «roscon-2026»)"
+     },
+     "estilos": {
+      "default": [
+       "suizo",
+       "noche"
+      ],
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "rice",
+        "noche",
+        "suizo",
+        "aurora",
+        "cromo",
+        "arcilla",
+        "nube",
+        "termica",
+        "celula",
+        "matriz"
+       ]
+      }
+     },
+     "paso": {
+      "default": "ultimo",
+      "type": "string"
+     }
+    },
+    "required": [
+     "deck"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "empaquetar",
+   "title": "Empaquetar deck",
+   "description": "Genera un único HTML con el motor en línea (para enviar o abrir con doble clic).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "deck": {
+      "type": "string",
+      "description": "Nombre del deck en decks/ (p. ej. «roscon-2026»)"
+     },
+     "carpeta": {
+      "description": "Carpeta de salida dentro del repositorio o de la carpeta personal; por defecto output/",
+      "type": "string"
+     }
+    },
+    "required": [
+     "deck"
+    ]
+   }
+  },
+  {
+   "name": "rb_buscar",
+   "title": "Buscar en react-bits",
+   "description": "Busca componentes de react-bits (218) con su veredicto para el motor (implementar, quizas, descartar), coste y equivalente ya portado. Úsala antes de portar algo o cuando pidan un efecto «como el X de react-bits».",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "texto": {
+      "description": "En nombre, descripción, técnica o motivo",
+      "type": "string"
+     },
+     "categoria": {
+      "type": "string",
+      "enum": [
+       "Animations",
+       "Backgrounds",
+       "Components",
+       "Micro",
+       "TextAnimations"
+      ]
+     },
+     "veredicto": {
+      "type": "string",
+      "enum": [
+       "implementar",
+       "quizas",
+       "descartar"
+      ]
+     },
+     "tecnica": {
+      "description": "webgl, glsl, ogl, three, canvas2d, svg, motion, gsap, splittext, raton, scroll…",
+      "type": "string"
+     },
+     "estado": {
+      "description": "portado: ya en el motor; quizas: pendiente en el Atlas; libre: sin relación",
+      "type": "string",
+      "enum": [
+       "portado",
+       "quizas",
+       "libre"
+      ]
+     },
+     "limite": {
+      "default": 40,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 218
+     }
+    }
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "rb_ficha",
+   "title": "Ficha de un componente de react-bits",
+   "description": "Props (tipo, valor por defecto, descripción), técnicas, shaders y uniforms, eventos, veredicto y motivo, estilos que encajan y qué hay ya en el motor (componente, archivo, diapositiva del Atlas).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "description": "Nombre en react-bits, p. ej. GlitchText"
+     }
+    },
+    "required": [
+     "nombre"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "rb_codigo",
+   "title": "Código de un componente de react-bits",
+   "description": "Devuelve solo la parte pedida del .jsx original, con números de línea: resumen (mapa del archivo), shaders, props, bucle (efectos con animación), eventos, css, uso o presets; o un rango desde/hasta (máx. 400 líneas).",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "nombre": {
+      "type": "string"
+     },
+     "parte": {
+      "default": "resumen",
+      "type": "string",
+      "enum": [
+       "resumen",
+       "shaders",
+       "props",
+       "bucle",
+       "eventos",
+       "css",
+       "uso",
+       "presets",
+       "todo"
+      ]
+     },
+     "desde": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     },
+     "hasta": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+     }
+    },
+    "required": [
+     "nombre"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "rb_tecnica",
+   "title": "Receta para traducir una técnica de react-bits",
+   "description": "Cómo se traduce al motor una técnica de react-bits (webgl, glsl, ogl, three, canvas2d, motion, gsap, svg, css-animacion, raton, raf, matter, webgpu) y ejemplos ya portados para comparar original y port.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "tecnica": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "tecnica"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "rb_preparar",
+   "title": "Preparar el port de un componente de react-bits",
+   "description": "Escribe fx/experimental/<nombre>.js con la cabecera del contrato (origen, props → data-* o tokens, lo descartado), los shaders extraídos (pintor) y el esqueleto del destino. No sobrescribe sin forzar ni toca atlas.db.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "description": "Nombre en react-bits"
+     },
+     "destino": {
+      "type": "string",
+      "enum": [
+       "pintor",
+       "pieza",
+       "efecto",
+       "titulo"
+      ]
+     },
+     "id": {
+      "description": "id del componente del motor; por defecto, el «quizás» del Atlas que lo porta",
+      "type": "string"
+     },
+     "forzar": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "nombre",
+     "destino"
+    ]
+   }
+  }
+ ]
+}

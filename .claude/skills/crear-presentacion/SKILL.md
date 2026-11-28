@@ -5,18 +5,25 @@ description: Use when creating, editing, extending or reviewing a slide deck (pr
 
 # Crear una presentación con el motor
 
-Un deck es un `decks/<nombre>/index.html` que carga el motor por rutas `../../`. No hay compilación: se escribe HTML, se revisa con dos herramientas y se mira en capturas.
+Un deck es un `decks/<nombre>/index.html` que carga el motor por rutas relativas (`../../` dentro del motor). No hay compilación: se escribe HTML, se revisa con dos herramientas y se mira en capturas.
 
-## Con el servidor MCP `motor`
+Hay dos caminos: **A** con las herramientas del servidor MCP `motor`, y **B** a mano. Si tienes las herramientas `crear_deck`, `diapositiva_desde_spec`… (`.mcp.json` lo registra en este repositorio), sigue A y no edites el HTML a mano. Las reglas del final valen para los dos.
 
-Si tienes sus herramientas (`.mcp.json` lo registra en este repositorio), úsalas en lugar de editar el HTML a mano: `crear_deck` → `diapositiva_desde_spec` por cada idea (tipos: portada, separador, cierre, cifra, cifras, tarjetas, problema, proceso, comparacion, grafico, tabla, imagen, terminal, cita, checklist, libre) → `revisar` → `capturar` cada diapositiva (devuelve la imagen) → `empaquetar`. Para lo que no cubren los tipos, `escribir_diapositiva` con HTML del catálogo. Cada escritura se revisa y no se guarda si añade errores. Las reglas de abajo siguen valiendo.
+## A · Con el servidor MCP
 
-Si piden un efecto «como el X de react-bits», `rb_buscar` primero: si ya está en el motor, úsalo; si es un «quizás» o no existe, ofrece portarlo con la skill `portar-react-bits`.
+1. **Guion antes que nada.** Una idea por diapositiva y, para cada una, un tipo de `diapositiva_desde_spec`: `portada`, `separador`, `cierre`, `cifra`, `cifras`, `tarjetas`, `problema`, `proceso`, `comparacion`, `grafico`, `tabla`, `imagen`, `terminal`, `cita`, `checklist` o `libre`. Los campos de cada tipo, con `catalogo` y `parte="tipos"`. Pregunta al usuario solo lo que no puedas deducir (estilo, carpeta de salida, datos reales).
+2. **`crear_deck`** con `nombre`, `titulo` y `estilo`. Responde con la ruta absoluta del deck.
+3. **`diapositiva_desde_spec`** por cada idea, en orden. Portada y separadores también van así, no con HTML propio. Lo que no cubren los tipos (piezas de `catalogo.md`, SVG con secuencia), con `escribir_diapositiva`. Cada escritura se revisa y no se guarda si añade errores: lee el mensaje, corrige y repite.
+4. **`revisar`**: corrige los `ERROR` y mira cada aviso.
+5. **`capturar`** cada diapositiva creada (devuelve la imagen) en claro y en oscuro. `verificar` recorre todo el deck en varios estilos.
+6. **`empaquetar`** al final.
 
-## Flujo
+**Desde otro proyecto** (`MOTOR_PROYECTO`), el deck va a `<proyecto>/decks/<nombre>/`. Las imágenes del proyecto se enlazan con una ruta relativa desde la carpeta del deck (`../../docs/img/a.png`), y `revisar` avisa si no existen.
 
-1. **Guion antes que HTML.** Una idea por diapositiva. Para cada una decide la forma: cifra, tabla, gráfico, diagrama, proceso o imagen. Pregunta al usuario solo lo que no puedas deducir (estilo, carpeta de salida, datos reales).
-2. **Crea el deck** copiando `plantilla.html` (de esta carpeta) a `decks/<nombre>/index.html` y crea `decks/<nombre>/deck.css` (aunque esté vacío: la plantilla lo enlaza). Con el MCP, `crear_deck` lo hace por ti. Si se trabaja desde otro proyecto (`MOTOR_PROYECTO`), el deck va a `<proyecto>/decks/<nombre>/` con las rutas al motor ya calculadas; usa la ruta absoluta que devuelve `crear_deck`. Las imágenes del proyecto se enlazan con una ruta relativa desde la carpeta del deck (`../../docs/img/a.png`). La portada y los separadores, con `diapositiva_desde_spec` (tipos `portada` y `separador`).
+## B · A mano
+
+1. **Guion antes que HTML**, como en A.
+2. **Crea el deck** copiando `plantilla.html` (de esta carpeta) a `decks/<nombre>/index.html` y crea `decks/<nombre>/deck.css` (aunque esté vacío: la plantilla lo enlaza). Si el deck no va en `decks/` del motor, cambia los `../../` de la plantilla por la ruta relativa real hasta el motor.
 3. **Escribe las diapositivas** con lo que hay en `catalogo.md`, en este orden de preferencia:
    1. HTML estático con bloques y piezas por clase (`cifra`, `etapas`, `checklist`, `bento`…).
    2. Datos numéricos: `<figure class="grafico">` (barras, columnas, líneas, dispersión) con el JSON dentro.
@@ -24,8 +31,17 @@ Si piden un efecto «como el X de react-bits», `rb_buscar` primero: si ya está
    4. `vc-plot` / `vc-heat` para curvas y = f(x) y matrices.
    5. Efecto nuevo (lee `efecto-nuevo.md`).
 4. **Revisión estática** (sin navegador, tarda menos de un segundo): `node tools/revisar.mjs <nombre>`. Corrige todos los `ERROR` y revisa cada `aviso`.
-5. **Revisión visual:** `node tools/verificar.mjs <nombre> [estilo1,estilo2] [--paso=ultimo] [--solo=id1,id2]` (levanta su propio servidor y busca Chromium en la caché de Playwright; `CHROMIUM_PATH` solo si no lo encuentra). Abre con Read varias capturas de `output/capturas/<nombre>/` (claro y oscuro) y busca títulos en dos líneas, texto cortado o pegado al borde y contraste pobre. `VERIF_REDUCED=1` captura el estado final de las animaciones.
-6. **Entrega:** `node tools/bundle.mjs decks/<nombre>/index.html [--out=<carpeta>]` crea un único HTML (CSS, JS e imágenes en línea; los vídeos siguen enlazados).
+5. **Revisión visual:** `node tools/verificar.mjs <nombre> [estilo1,estilo2] [--paso=ultimo] [--solo=id1,id2]`. Levanta su propio servidor y busca Chromium en la caché de Playwright; `CHROMIUM_PATH` solo hace falta si no lo encuentra. Abre con Read varias capturas de `output/capturas/<nombre>/` (claro y oscuro) y busca títulos en dos líneas, texto cortado o pegado al borde y contraste pobre. `VERIF_REDUCED=1` captura el estado final de las animaciones.
+6. **Entrega:** `node tools/bundle.mjs <nombre> [--out=<carpeta>]` crea un único HTML (CSS, JS e imágenes en línea; los vídeos siguen enlazados).
+
+## Mejorar un deck existente
+
+1. `indice` (o `node tools/revisar.mjs <nombre>`) para ver las diapositivas y sus problemas.
+2. Para cada diapositiva, mira su forma (cifra, proceso, imagen, tarjetas, estado) y busca la pieza que la cuenta mejor en `catalogo.md`. La tabla «Equivalencias con react-bits» de ese archivo dice qué componente de react-bits ya es una pieza estable.
+3. Sustituye la diapositiva con `escribir_diapositiva` (mismo `id`), o con `diapositiva_desde_spec` si un tipo la cubre.
+4. `revisar` y `capturar` cada diapositiva cambiada, en claro y en oscuro.
+
+Si piden un efecto «como el X de react-bits», consulta primero esa tabla o `rb_buscar`. Si ya está en el motor, úsalo; si es un «quizás» o no existe, ofrece portarlo con la skill `portar-react-bits`.
 
 ## Reglas que no comprueba ninguna herramienta
 
@@ -34,7 +50,7 @@ Si piden un efecto «como el X de react-bits», `rb_buscar` primero: si ya está
 - Cuerpo útil de unos 1664×630 px: si no cabe, divide en dos diapositivas en vez de encoger el texto.
 - `render()` deja el estado final completo; `play()` solo anima.
 
-`revisar.mjs` ya comprueba: atributos obligatorios, `id` duplicados, orden de los scripts, estilos, efectos, pintores, revelados y presets de título inexistentes, colores literales, texto por debajo de 22 px, títulos largos, listas con demasiados elementos, el JSON de los `.grafico` e imágenes o vídeos locales que no existen (aviso).
+`revisar.mjs` ya comprueba: atributos obligatorios, `id` duplicados, orden de los scripts, estilos, efectos, pintores, revelados y presets de título inexistentes, colores literales, texto por debajo de 22 px, títulos largos, listas con demasiados elementos, el JSON de los `.grafico`, imágenes o vídeos locales que no existen y piezas por pasos mal montadas: `reticula`, `mazo` y `paleta data-pasos` sin suficientes `data-step` (avisos).
 
 ## Errores frecuentes
 

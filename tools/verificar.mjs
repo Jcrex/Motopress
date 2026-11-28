@@ -5,7 +5,8 @@
 // o «.» (la raíz) se sirve tal cual.
 // Levanta su propio servidor (tools/servidor.mjs: el motor y, si los decks están fuera, también el proyecto).
 // MOTOR_URL=http://… usa uno que ya esté en marcha y que sirva la raíz del motor.
-// Capturas en <carpeta de salida>/capturas/<nombre>/ (output/ por defecto; ver tools/salida.mjs).
+// Capturas en <carpeta de salida>/capturas/<nombre>/ (output/ por defecto; ver tools/salida.mjs). Una pasada
+// completa borra antes las capturas de ese deck; con --solo se conservan las demás.
 // --paso: primero (por defecto, los data-step ocultos), ultimo (todos revelados) o un número.
 // VERIF_REDUCED=1 captura con movimiento reducido (estado final de las animaciones).
 // Requiere playwright (npm i -D playwright). CHROMIUM_PATH=/ruta/chrome usa un navegador ya instalado.
@@ -80,6 +81,8 @@ export async function verificar({ deck, estilos = ['suizo', 'noche'], modos = ['
   const { nombre, ruta } = urlDeck(deck);
   const dir = path.join(out, 'capturas', nombre);
   fs.mkdirSync(dir, { recursive: true });
+  // Una pasada completa sustituye a las anteriores: fuera las capturas viejas (con --solo se conservan).
+  if (!solo) for (const f of fs.readdirSync(dir)) if (/\.png$/.test(f)) fs.rmSync(path.join(dir, f));
   const srv = url ? null : await servir();
   const base = (url || srv.url).replace(/\/?$/, '/') + ruta;
   const b = browser || await abrirNavegador();
@@ -110,8 +113,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (!deck) { console.error('Uso: node tools/verificar.mjs <nombre|ruta> [estilo1,estilo2] [--paso=…] [--solo=id1,id2] [--out=…]'); process.exit(2); }
   const opt = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1];
   const r = await verificar({ deck, estilos: (list || 'suizo,noche').split(','), paso: opt('paso') || 'primero', solo: opt('solo') ? opt('solo').split(',') : null, log: console.log });
-  console.log(`Capturas en ${r.dir}`);
   // Sale con 1 si hay errores de consola o elementos fuera del lienzo (útil en scripts).
-  console.log(r.hallazgos.length ? `${r.hallazgos.length} hallazgos` : 'Sin hallazgos');
+  console.log(`${r.capturas.length} capturas en ${r.dir}`);
+  console.log(r.hallazgos.length ? `${r.hallazgos.length} hallazgos` : 'Sin hallazgos: ni errores de consola ni desbordes');
   process.exitCode = r.hallazgos.length ? 1 : 0;
 }

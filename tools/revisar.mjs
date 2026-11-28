@@ -152,6 +152,33 @@ if (opciones.html == null && !fs.existsSync(file)) throw new Error(`No existe ${
       const n = pp[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().length;
       if (n > 600) warn(`Párrafo de ${n} caracteres: hacia 800–1000 se sale del lienzo; una idea por diapositiva`, where);
     }
+    // Piezas que avanzan por pasos: lo que hoy solo se veía en las capturas.
+    const pasos = indice.at(-1).pasos;
+    const cls = (re) => new RegExp(`class="(?:[^"]*\\s)?${re}(?=[\\s"])`).test(body);
+    if (cls('reticula')) {
+      const max = Math.max(0, ...[...body.matchAll(/\sdata-target="(\d+)"/g)].map((m) => +m[1]));
+      if (max > pasos) warn(`.reticula con objetivos hasta data-target="${max}" y ${pasos} data-step: la retícula no llega a los últimos (hace falta un data-step por objetivo, menos el 0)`, where);
+      if (cls('tp-img')) warn('.reticula junto a una .tp-img (object-fit: contain): los objetivos en % no caen sobre la imagen; usa un contenedor con aspect-ratio', where);
+    }
+    // Interior de un <div> (con sus <div> anidados) que empieza en i.
+    const interior = (i) => {
+      const re = /<(\/?)div\b[^>]*>/g; re.lastIndex = i;
+      let d = 0, m, desde = -1;
+      while ((m = re.exec(body))) { if (desde < 0) desde = re.lastIndex; d += m[1] ? -1 : 1; if (!d) return body.slice(desde, m.index); }
+      return body.slice(desde < 0 ? i : desde);
+    };
+    for (const m of body.matchAll(/<div\b[^>]*class="(?:[^"]*\s)?mazo(?=[\s"])[^>]*>/g)) {
+      // Tarjetas de primer nivel: lo que hay dentro de cada tarjeta no cuenta.
+      const dentro = interior(m.index).replace(/<(article|div)\b[^>]*>[\s\S]*?<\/\1>/g, (x) => x.slice(0, x.indexOf('>') + 1));
+      const hijos = [...dentro.matchAll(/<(article|div)\b[^>]*class="[^"]*\bpanel\b[^>]*>/g)];
+      const sin = hijos.slice(1).filter((h) => !/\sdata-step\b/.test(h[0])).length;
+      if (sin) warn(`.mazo con ${sin} tarjeta(s) sin data-step (todas lo llevan menos la primera): no se podrán recorrer`, where);
+    }
+    for (const m of body.matchAll(/<div\b[^>]*class="(?:[^"]*\s)?paleta(?=[\s"])[^>]*>/g)) {
+      if (attr(m[0], 'data-pasos') == null) continue;
+      const n = (attr(m[0], 'data-words') || '').split('|').length;
+      if (pasos < n - 1) warn(`.paleta data-pasos con ${n} palabras y ${pasos} data-step: hace falta uno por palabra, menos la primera`, where);
+    }
     // Imágenes, vídeos y pósters locales que no existen (rutas relativas a la carpeta del deck).
     for (const m of body.matchAll(/<(?:img|video|source|audio)\b[^>]*>/gi)) for (const a of ['src', 'poster']) {
       const u = attr(m[0], a);

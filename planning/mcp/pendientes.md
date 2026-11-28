@@ -8,24 +8,36 @@ Fecha: 2026-11-08. Recoge lo que falta o conviene mejorar en el servidor MCP (`t
 
 | # | Pendiente | Prioridad | Coste |
 |---|---|---|---|
-| 1 | Activar el servidor `motor` en el proyecto sin aprobación manual | alta | 5 min |
+| 1 | ~~Activar el servidor `motor`~~ (activado en `settings.local.json`; versionarlo lo decide el usuario) | alta | — |
 | 2 | Tipos de `diapositiva_desde_spec` para las piezas de react-bits | alta | 1 día |
-| 3 | Ajustes del motor vistos en `roscon-2026` (altura de bento y mazo, retícula sobre imagen, cifra lateral) | alta | medio día |
+| 3 | Ajustes del motor vistos en `roscon-2026`: ~~bento y mazo~~, ~~cifra lateral~~ (hecho); queda la retícula sobre imagen | alta | 2 h |
 | 4 | `rb_promover`: pasar un port experimental a estable | alta | medio día |
-| 5 | Pruebas automáticas del MCP y de `tools/` | alta | 1 día |
-| 6 | Origen react-bits en el `catalogo` | media | 2 h |
-| 7 | Recursos `motor://estilos` y `motor://deck/<nombre>` | media | 2 h |
-| 8 | Prompts MCP `portar-componente` y `mejorar-deck` | media | 2 h |
+| 5 | ~~Pruebas automáticas del MCP y de `tools/`~~ (`npm test`; faltan `rb_*` y Chromium) | alta | — |
+| 6 | ~~Origen react-bits en el `catalogo`~~ | media | — |
+| 7 | ~~Recursos `motor://estilos` y `motor://deck/<nombre>`~~ | media | — |
+| 8 | ~~Prompts MCP `portar-componente` y `mejorar-deck`~~ | media | — |
 | 9 | `capturar` con fotogramas de la animación | media | medio día |
-| 10 | `verificar`: capturas antiguas mezcladas y resumen final | media | 1 h |
+| 10 | ~~`verificar`: capturas antiguas mezcladas y resumen final~~ | media | — |
 | 11 | Leer y escribir `deck.css` desde el MCP, con revisión | media | 2 h |
 | 12 | `rb_preparar`: uniforms completos, LogoLoop y destino `reveal` | media | medio día |
-| 13 | `revisar`: comprobaciones de las piezas por pasos | media | 2 h |
+| 13 | ~~`revisar`: comprobaciones de las piezas por pasos~~ (salvo el foco del bento) | media | — |
 | 14 | ~~Probar `diapositiva_desde_spec` con un modelo pequeño o local~~ (hecho; deja mejoras del esquema) | media | — |
 | 15 | Probar las skills con agentes (con y sin skill) | media | medio día |
-| 16 | Skill `crear-presentacion`: tabla react-bits → pieza y flujo «mejorar un deck» | alta | 1 h |
-| 17 | Documentar cómo se invocan skills, MCP y prompts | alta | 30 min |
+| 16 | ~~Skill `crear-presentacion`: tabla react-bits → pieza y flujo «mejorar un deck»~~ (y flujos MCP y manual separados) | alta | — |
+| 17 | ~~Documentar cómo se invocan skills, MCP y prompts~~ | alta | — |
 | 18 | Contexto: agrupar herramientas si siguen creciendo | baja | — |
+
+**Estado al 28-nov-2026:** hechos 1, 5, 6, 7, 8, 10, 13, 14 (y su fallo de «pendiente»), 16 y 17, y parte del 3. Detalle en «Avance del 28-nov-2026», al final.
+
+Quedan dos grupos:
+- **Sin tocar el esquema de las herramientas:** retícula sobre imagen (3), `rb_preparar` (12) y probar las skills con agentes (15).
+- **Con cambios en `tools/list`**, que hay que validar con las evaluaciones del proyecto vecino (`test/fijos/herramientas.json` avisa de cualquier cambio):
+  - tipos nuevos (2);
+  - `rb_promover` (4);
+  - fotogramas en `capturar` (9);
+  - `deck.css` desde el MCP (11);
+  - recortar el `oneOf` de `spec` y mejorar sus errores (14.1–14.3);
+  - agrupar las herramientas `rb_*` (18).
 
 ## Servidor MCP
 
@@ -198,3 +210,30 @@ Que quede escrito en `README.md` y `CLAUDE.md`:
 - Skills: `/crear-presentacion` y `/portar-react-bits`. También se activan solas al pedir una presentación o un efecto «como el X de react-bits».
 - Prompt MCP: `/mcp__motor__nueva-presentacion`.
 - Herramientas MCP: se nombran en el texto del prompt («usa `capturar`…»). Necesitan el servidor activo (punto 1) y una sesión nueva.
+
+## Avance del 28-nov-2026
+
+- **5 · Pruebas:** `npm test` (`node --test test/*.test.mjs`, unos segundos, sin navegador) cubre:
+  - los 16 tipos de spec en un deck temporal;
+  - escribir, mover, sustituir y borrar diapositivas, y que una escritura con errores no se guarde;
+  - borrar la última diapositiva;
+  - decks en otro proyecto (`MOTOR_PROYECTO`), con la reescritura de rutas;
+  - `revisar` con errores sembrados, imágenes inexistentes y piezas por pasos mal montadas;
+  - el control de acceso del servidor estático (árboles, ocultos, `Host`);
+  - el contrato del MCP: `tools/list` fijado en `test/fijos/herramientas.json`, más recursos, skills, prompts, `catalogo` y un spec rechazado.
+- **14 · Fallo de `checklist`:** un item `pendiente` justo después de uno `hecho` salía como «en curso», porque `li.on + li:not(.on)` ganaba en especificidad a `.tp-pend`. Corregido en `engine.css` y comprobado con el estilo calculado antes y después.
+- **10 · `verificar`:** una pasada completa borra antes las capturas de ese deck (con `--solo` se conservan) y cierra con «N capturas en … / Sin hallazgos…».
+- **13 · `revisar`:** avisa de `.reticula` con menos `data-step` que objetivos, de `.reticula` junto a `.tp-img` (`object-fit: contain`), de tarjetas de `.mazo` sin `data-step` y de `.paleta data-pasos` sin un paso por palabra. No da falsos positivos en los decks ni en los atlas.
+- **3 · Motor:**
+  - `bento auto`: filas a la medida y centrado vertical;
+  - `--mazo-h` para el alto del mazo;
+  - `tp-dato`: cifra a 96 px con nota, para el lateral.
+
+  Están en el catálogo y se han comprobado en capturas. `motor-pruebas` pasa `verificar` completo (160 capturas) sin hallazgos.
+- **7 y 8 · MCP:** recursos `motor://estilos` y `motor://deck/{nombre}` (plantilla con lista y autocompletado); prompts `mejorar-deck` y `portar-componente`. `tools/list` no cambia.
+- **6, 16 y 17 · Documentación:**
+  - tabla «Equivalencias con react-bits» en `catalogo.md`;
+  - la skill separa «A · Con el servidor MCP» y «B · A mano» (pendiente de la nota de skills del 28-nov);
+  - flujo «Mejorar un deck existente» en la skill;
+  - cómo se invocan skills, prompts y herramientas, y las pruebas, en `README.md` y `CLAUDE.md`.
+- **1:** no se ha creado `.claude/settings.json` con `enabledMcpjsonServers`, porque aprobaría el servidor para cualquiera que clone el repositorio. Ya está activo en `settings.local.json`.

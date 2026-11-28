@@ -20,6 +20,8 @@ Todo lo que generan las herramientas va a la carpeta de salida: `output/` por de
 
 **Decks en otro proyecto:** con `MOTOR_PROYECTO=<carpeta>` los decks van a `<carpeta>/decks/` y la salida a `<carpeta>/output/` (`MOTOR_DECKS=<carpeta>` cambia solo la de decks). Lo respetan el MCP (`crear_deck` reescribe en la plantilla las rutas `../../` hacia el motor y responde con rutas absolutas; `listar_decks` solo muestra los del proyecto) y las órdenes de `tools/`, que aceptan el nombre del deck. Las imágenes del proyecto se enlazan con una ruta relativa desde la carpeta del deck (`../../docs/img/a.png`); `revisar` avisa si no existen. Sin variable, todo sigue en `decks/` del motor.
 
+Si cambias `tools/` o el MCP, ejecuta `npm test`. Las pruebas fijan `tools/list` en `test/fijos/herramientas.json`; si el cambio de herramientas es deliberado, regenera el fijo con `MOTOR_FIJAR=1 npm test`, porque las evaluaciones del proyecto vecino dependen de él. Invocación: skills `/crear-presentacion` y `/portar-react-bits`; prompts MCP `/mcp__motor__nueva-presentacion`, `/mcp__motor__mejorar-deck` y `/mcp__motor__portar-componente`.
+
 Para cambiar colores o fuentes de un estilo, edita `themes/source.json` y ejecuta `node tools/build-themes.mjs --report`; no edites `themes/tokens.css` a mano.
 
 **Novedades del servidor MCP (28-nov-2026):** SDK 2.x y skills publicadas por MCP. Para ponerte al día, lee `planning/mcp/cambios-2026-11-28-skills.md`.

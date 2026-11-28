@@ -250,13 +250,16 @@ html:not(.has-vt) .slide.is-active { transition: opacity var(--dur) var(--ease),
 /* bento: rejilla de celdas; con data-step, la última celda encendida queda en foco */
 .bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 24px; height: 100%; }
 .bento > * { min-width: 0; min-height: 0; box-sizing: border-box; transition: opacity var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+/* bento auto: filas a la medida del contenido y centrada (pocas celdas de texto corto) */
+.bento.auto { grid-auto-rows: auto; height: auto; align-content: center; margin-block: auto; }
 .bento > .w2 { grid-column: span 2; } .bento > .w3 { grid-column: span 3; } .bento > .h2 { grid-row: span 2; }
 .slide .bento > :is([data-step].on, [data-step]) { opacity: 1; transform: none; }
 .slide .bento:has(> .on) > :not(.on:not(:has(~ .on))) { opacity: .5; }
 .bento > .on:not(:has(~ .on)) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 24px 60px -24px color-mix(in oklab, var(--accent) 50%, transparent); background-image: radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 60%); }
 
 /* mazo: tarjetas apiladas; cada paso manda la delantera al fondo (data-step en todas menos la primera) */
-.mazo { position: relative; height: 100%; min-height: 440px; perspective: 1100px; --dx: 44px; --dy: 34px; --dz: 90px; }
+/* --mazo-h fija el alto (por defecto, todo el cuerpo) */
+.mazo { position: relative; height: var(--mazo-h, 100%); min-height: min(440px, var(--mazo-h, 440px)); perspective: 1100px; --dx: 44px; --dy: 34px; --dz: 90px; }
 .slide .mazo > :is([data-step].on, [data-step], *) {
   position: absolute; left: 0; bottom: 0; box-sizing: border-box; opacity: 1; background: var(--bg-3); border: var(--stroke) solid var(--line-2); padding: 28px 32px;
   width: calc(100% - (var(--n, 3) - 1) * var(--dx)); height: calc(100% - (var(--n, 3) - 1) * var(--dy));
@@ -412,6 +415,9 @@ html:not(.has-vt) .slide.is-active { transition: opacity var(--dur) var(--ease),
 .grafico figcaption { font: 400 22px/1.3 var(--font-mono); color: var(--fg-3); }
 
 /* Tipos de diapositiva (los genera el MCP con diapositiva_desde_spec; también sirven a mano). Prefijo tp- */
+/* tp-dato: cifra mediana con su nota debajo, para la columna lateral */
+.tp-dato { display: flex; flex-direction: column; gap: 10px; --cifra-size: 96px; }
+.tp-dato > .note, .tp-dato > p { margin: 0; }
 .tp-texto { margin: 0; font-size: 30px; line-height: 1.45; color: var(--fg-2); text-wrap: pretty; }
 .tp-texto b, .tp-texto strong { color: var(--fg); font-weight: 600; }
 :is(.tp-rejilla, .tp-problema, .tp-lado) .panel h3 { margin: 0 0 14px; font: 600 36px/1.15 var(--font-display); color: var(--fg); text-wrap: balance; }
@@ -455,9 +461,10 @@ html:not(.has-vt) .slide.is-active { transition: opacity var(--dur) var(--ease),
 .slide .etapas.neutra > [data-step]:not(.on) { opacity: 0; transform: translateY(14px); }
 .s-body.stack:has(> .tp-rejilla:only-child, > .tp-problema) { justify-content: center; }
 .tp-rejilla > .panel.tp-dest { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.checklist > li.tp-pend { color: var(--fg-2); }
-.checklist > li.tp-pend::before { border-color: var(--line-2); border-style: solid; }
-.checklist > li.tp-pend::after { content: "pendiente"; color: var(--fg-3); }
+/* .tp-pend.tp-pend:not(.on): más específico que «en curso» (li.on + li:not(.on)), que si no se lo come */
+.checklist > li.tp-pend.tp-pend:not(.on) { color: var(--fg-2); }
+.checklist > li.tp-pend.tp-pend:not(.on)::before { border-color: var(--line-2); border-style: solid; }
+.checklist > li.tp-pend.tp-pend:not(.on)::after { content: "pendiente"; color: var(--fg-3); }
 .tp-rejilla .panel h3 { font-size: 40px; }
 .tp-rejilla .panel > p:not(.label):not(.note), .tp-rejilla .tp-lista > li { font-size: 28px; }
 /* La imagen ocupa el alto disponible del cuerpo y nunca lo desborda */

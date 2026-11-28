@@ -33,18 +33,41 @@ Atributos obligatorios en cada `<section>`: `id` (único, minúsculas y guiones)
 | Pieza | Marcado | Para |
 |---|---|---|
 | Número grande | `<span class="cifra" data-value="97.3" data-suf=" %"></span>` · `data-dec`, `data-pre`, `data-from`, `data-mode="count|roll"`. `data-value` admite `97.3`, `97,3`, `1.234,5`, `1.234.567` y `−3`; un solo punto es decimal (`1.000` = 1, escribe `1000`); sin número se muestra «—». Si no cabe, la letra se reduce | una cifra protagonista |
+| Dato lateral | `<div class="tp-dato"><span class="cifra" data-value="42"></span><p class="note">qué mide</p></div>` (cifra a 96 px) | una cifra en el lateral de `cols` |
 | Variación | `<span class="cifra-delta sube"><b>▲ sube</b> 4,1 fps</span>` (o `baja`) | junto a una cifra |
 | Proceso | `<ol class="etapas"><li data-step><b>Fase</b><small>detalle</small></li>…</ol>` · `etapas v` en vertical | fases lineales |
 | Hitos | `<ul class="checklist"><li data-step data-end="ok|warn|err">…</li></ul>` · `checklist tacha` | estado de tareas |
 | Índice | `<ol class="agenda"></ol>` · `data-skip="Inicio"`, `data-current`, `agenda banda` | se genera con los `data-section` |
 | Foco | `<div class="reticula">` con hijos `data-target="0|1|…" data-label="…"` | señalar partes de una imagen |
-| Rejilla resumen | `<div class="bento">` con celdas `.panel` (`w2`, `w3`, `h2`); `data-step` en celdas para enfocarlas | resumen de varias cifras |
-| Tarjetas apiladas | `<div class="mazo">` con `.panel`, todas con `data-step` menos la primera · `mazo plana` | recorrer ejemplos |
+| Rejilla resumen | `<div class="bento">` con celdas `.panel` (`w2`, `w3`, `h2`); `data-step` en celdas para enfocarlas. Ocupa todo el alto del cuerpo: con pocas celdas de texto corto, `bento auto` | resumen de varias cifras |
+| Tarjetas apiladas | `<div class="mazo">` con `.panel`, todas con `data-step` menos la primera · `mazo plana`. Ocupa todo el alto: ajústalo con `style="--mazo-h:320px"` | recorrer ejemplos |
 | Borde vivo | `class="chispa"` o `class="rayo"` en un panel | el punto clave o la alerta |
 | Texto cifrado | `class="descifra"` · `data-orden="start|center|random"` | palabra que se revela |
 | Split-flap | `<div class="paleta" data-words="A|B|C"></div>` · `data-pasos` | estados que cambian |
 | Terminal que escribe | `<div class="term teclea"><div data-k="cmd">$ orden</div><div>salida</div></div>` | demos de consola |
 | Depósito | `<div class="deposito" data-value="72" data-label="batería" data-umbral="30" data-critico="15"></div>` | nivel con estado |
+
+## Equivalencias con react-bits
+
+Si piden «el efecto X de react-bits», esto ya es estable en el motor. Para el resto, `rb_buscar` o la skill `portar-react-bits`.
+
+| react-bits | motor |
+|---|---|
+| Counter, CountUp | `cifra` |
+| Stepper | `etapas` |
+| StatusMark | `checklist` |
+| MagicBento | `bento` |
+| CardSwap | `mazo` |
+| TargetCursor | `reticula` |
+| StarBorder | `chispa` |
+| ElectricBorder | `rayo` |
+| DecryptedText | `descifra`, `data-title-fx="descifra"` |
+| TextType | `teclea` |
+| SplitFlapText | `paleta` |
+| SloshGauge | `deposito` |
+| BlurText, SplitText | presets de `data-title-fx` |
+| AnimatedContent, FadeContent | `data-reveal` |
+| Aurora, Grainient, Threads, Radar, Topography, GridScan, FluxLines | pintores `velo`, `grano`, `hilos`, `radar`, `topo`, `escaner`, `isolineas` |
 
 ## Pasos, revelados y títulos
 
