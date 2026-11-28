@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "motor": {
+      "command": "node",
+      "args": ["tools/mcp/servidor.mjs"],
+      "cwd": ".",
+      "exposure": "direct",
+      "description": "Motor de presentaciones Motopress: crear, editar, revisar, capturar y empaquetar decks HTML"
+    }
+  }
+}

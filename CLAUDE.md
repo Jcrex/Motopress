@@ -21,3 +21,5 @@ Todo lo que generan las herramientas va a la carpeta de salida: `output/` por de
 Para cambiar colores o fuentes de un estilo, edita `themes/source.json` y ejecuta `node tools/build-themes.mjs --report`; no edites `themes/tokens.css` a mano.
 
 **Novedades del servidor MCP (28-nov-2026):** SDK 2.x y skills publicadas por MCP. Para ponerte al día, lee `planning/mcp/cambios-2026-11-28-skills.md`.
+
+**Arnés Pi (28-nov-2026):** configuración en `.pi/` (MCP, compactación y reglas). Estudio y uso en `planning/mcp/pi-arnes-2026-11-28.md`.
