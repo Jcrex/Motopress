@@ -3,7 +3,7 @@
     "node": ">=22.13"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.4.0",
     "playwright": "^1.65.0",
     "zod": "^4.6.7"
   }

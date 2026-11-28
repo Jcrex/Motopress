@@ -19,3 +19,5 @@ Este repositorio es un motor de diapositivas HTML/CSS/JS. Para crear, editar o r
 Todo lo que generan las herramientas va a la carpeta de salida: `output/` por defecto, con las presentaciones empaquetadas en la raíz y las capturas en `capturas/<nombre>/`. Para usar otra carpeta, añade `--out=<carpeta>` a la orden o define `MOTOR_OUT=<carpeta>`; la opción manda sobre la variable y las rutas relativas parten de la raíz del repositorio. Si el usuario indica una carpeta de salida, úsala con `--out=`.
 
 Para cambiar colores o fuentes de un estilo, edita `themes/source.json` y ejecuta `node tools/build-themes.mjs --report`; no edites `themes/tokens.css` a mano.
+
+**Novedades del servidor MCP (28-nov-2026):** SDK 2.x y skills publicadas por MCP. Para ponerte al día, lee `planning/mcp/cambios-2026-11-28-skills.md`.
