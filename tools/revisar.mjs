@@ -1,27 +1,28 @@
 // Revisión estática de un deck, sin navegador: comprueba las reglas que se pueden comprobar
 // leyendo el HTML, el CSS y los efectos que carga. Complementa a verificar.mjs (que mira capturas).
 // Uso: node tools/revisar.mjs <nombre|ruta> [--json]   ·   como módulo: revisar(deck, { html }) y archivoDeck(deck)
-// <nombre> es un deck de decks/; una ruta con «/» (atlas/completo) apunta a su carpeta o a su index.html.
+// <nombre> es un deck de la carpeta de decks activa (decks/ del motor, o la de MOTOR_PROYECTO / MOTOR_DECKS:
+// ver tools/salida.mjs); una ruta con «/» (atlas/completo, relativa al motor, o absoluta) apunta a su carpeta o a su index.html.
 // Sale con 1 si hay errores; los avisos no cambian el código de salida.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, positional } from './salida.mjs';
+import { ROOT, DECKS, mostrar, positional } from './salida.mjs';
 import { etiquetas, estructura, clases } from './html.mjs';
 
 import { fileURLToPath } from 'node:url';
 
-// Ruta del index.html de un deck: nombre de decks/, carpeta (atlas/completo) o archivo .html.
+// Ruta del index.html de un deck: nombre de la carpeta de decks, carpeta (atlas/completo) o archivo .html.
 export function archivoDeck(arg) {
   return arg.endsWith('.html') ? path.resolve(ROOT, arg)
     : arg.includes('/') || arg === '.' ? path.resolve(ROOT, arg, 'index.html')
-    : path.join(ROOT, 'decks', arg, 'index.html');
+    : path.join(DECKS, arg, 'index.html');
 }
 
 // Devuelve { deck, diapositivas, errores, avisos, hallazgos: [{ nivel, msg, where }], indice: [{ id, seccion, titulo, fx, pasos, linea }] }.
 // opciones.html revisa ese contenido en lugar del archivo (para comprobar un cambio antes de guardarlo).
 export function revisar(arg, opciones = {}) {
 const file = archivoDeck(arg);
-if (opciones.html == null && !fs.existsSync(file)) throw new Error(`No existe ${path.relative(ROOT, file)}`);
+if (opciones.html == null && !fs.existsSync(file)) throw new Error(`No existe ${mostrar(file)}`);
   const dir = path.dirname(file);
   const html = opciones.html ?? fs.readFileSync(file, 'utf8');
   const out = [];
@@ -63,7 +64,7 @@ if (opciones.html == null && !fs.existsSync(file)) throw new Error(`No existe ${
   // ---------- registro de efectos y pintores de los scripts locales ----------
   const remote = (src) => /^(?:https?:)?\/\/|^data:/.test(src);
   const local = scripts.filter((s) => s.src && !remote(s.src)).map((s) => path.resolve(dir, s.src.replace(/[?#].*$/, '')));
-  const code = local.filter((f) => { if (fs.existsSync(f)) return true; err(`Script inexistente: ${path.relative(ROOT, f)}`); return false; })
+  const code = local.filter((f) => { if (fs.existsSync(f)) return true; err(`Script inexistente: ${mostrar(f)}`); return false; })
     .map((f) => fs.readFileSync(f, 'utf8')).concat(scripts.filter((s) => !s.src).map((s) => s.body)).join('\n');
   const FX = new Set([...code.matchAll(/Motor\.fx\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1]));
   const PAINTERS = new Set(['none', ...STYLES, ...[...code.matchAll(/\b(?:P|painters)(?:\.([a-z][\w-]*)|\[['"]([^'"]+)['"]\])\s*=[^=]/g)].map((m) => m[1] || m[2])]);
@@ -151,6 +152,13 @@ if (opciones.html == null && !fs.existsSync(file)) throw new Error(`No existe ${
       const n = pp[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().length;
       if (n > 600) warn(`Párrafo de ${n} caracteres: hacia 800–1000 se sale del lienzo; una idea por diapositiva`, where);
     }
+    // Imágenes, vídeos y pósters locales que no existen (rutas relativas a la carpeta del deck).
+    for (const m of body.matchAll(/<(?:img|video|source|audio)\b[^>]*>/gi)) for (const a of ['src', 'poster']) {
+      const u = attr(m[0], a);
+      if (!u || remote(u) || /^(?:#|blob:|\$\{|\{)/.test(u.trim())) continue;
+      let f; try { f = path.resolve(dir, decodeURI(u.replace(/[?#].*$/, ''))); } catch { f = path.resolve(dir, u.replace(/[?#].*$/, '')); }
+      if (!fs.existsSync(f)) warn(`${a}="${u}" no existe (${mostrar(f)})`, where);
+    }
     const bullets = (body.match(/<li\b(?![^>]*data-end)/g) || []).length;
     if (bullets > 6 && !/class="[^"]*\b(?:agenda|etapas|checklist)\b/.test(body)) warn(`${bullets} elementos de lista: una idea por diapositiva`, where);
   });
@@ -178,7 +186,7 @@ if (opciones.html == null && !fs.existsSync(file)) throw new Error(`No existe ${
     t.split('\n').forEach((l, i, all) => { if (!/^\s*(\/\/|\/\*|\*)/.test(l) && !exempt(all, i) && HEX_JS.test(l) && !/#version/.test(l)) warn(`Color literal en efecto: ${l.trim().slice(0, 90)}`, `${path.relative(ROOT, f)}:${i + 1}`); });
   });
   const errores = out.filter((o) => o.nivel === 'error').length;
-  return { deck: path.relative(ROOT, file), diapositivas: slides.length, errores, avisos: out.length - errores, hallazgos: out, indice };
+  return { deck: mostrar(file), diapositivas: slides.length, errores, avisos: out.length - errores, hallazgos: out, indice };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

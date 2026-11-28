@@ -2,7 +2,7 @@
 // Cada escritura se revisa con tools/revisar.mjs antes de guardarla: si añade errores, no se guarda.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT } from '../salida.mjs';
+import { ROOT, DECKS } from '../salida.mjs';
 import { revisar, archivoDeck } from '../revisar.mjs';
 import { trozos } from '../html.mjs';
 
@@ -14,8 +14,10 @@ export function rutaDeck(deck) {
   return archivoDeck(deck);
 }
 
+// Decks de la carpeta activa (la del proyecto si se trabaja desde otro: ver tools/salida.mjs).
 export function listarDecks() {
-  const dir = path.join(ROOT, 'decks');
+  const dir = DECKS;
+  if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter((d) => fs.existsSync(path.join(dir, d, 'index.html'))).sort();
 }
 
@@ -87,10 +89,16 @@ export function escribirDiapositiva(deck, seccion, { despuesDe = null, forzar = 
 }
 
 export function borrarDiapositiva(deck, id) {
-  const html = leerHtml(deck), t = trozos(html).find((x) => x.id === id);
+  const html = leerHtml(deck), ts = trozos(html), t = ts.find((x) => x.id === id);
   if (!t) throw new Error(`No hay ninguna diapositiva #${id}`);
   const nuevo = html.slice(0, t.inicio).replace(/\n+$/, '\n\n') + html.slice(t.fin).replace(/^\n+/, '');
-  return { id, accion: 'borrada', ...guardar(deck, nuevo, [], true) };
+  const r = guardar(deck, nuevo, [], true);
+  // Era la única: un deck vacío no es un fallo, basta con escribir la siguiente diapositiva.
+  if (ts.length === 1) {
+    r.hallazgos = r.hallazgos.filter((h) => !/^No hay ninguna <section class="slide">/.test(h.msg));
+    r.motivo = 'el deck se ha quedado vacío (no es un error): la próxima diapositiva que escribas lo arregla';
+  }
+  return { id, accion: 'borrada', ...r };
 }
 
 export function moverDiapositiva(deck, id, despuesDe) {
@@ -100,8 +108,8 @@ export function moverDiapositiva(deck, id, despuesDe) {
 // Deck nuevo desde la plantilla de la skill, sin sus diapositivas de ejemplo.
 export function crearDeck({ nombre, titulo, estilo = 'suizo', estilos = null, extras = [], css = '' }) {
   if (!NOMBRE.test(nombre)) throw new Error(`Nombre no válido: «${nombre}»`);
-  const dir = path.join(ROOT, 'decks', nombre);
-  if (fs.existsSync(path.join(dir, 'index.html'))) throw new Error(`Ya existe decks/${nombre}/index.html`);
+  const dir = path.join(DECKS, nombre);
+  if (fs.existsSync(path.join(dir, 'index.html'))) throw new Error(`Ya existe ${path.join(dir, 'index.html')}`);
   let html = fs.readFileSync(PLANTILLA, 'utf8');
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   html = html.replace(/<html lang="es" data-style="[^"]*">/, `<html lang="es" data-style="${estilo}">`)
@@ -129,8 +137,12 @@ export function crearDeck({ nombre, titulo, estilo = 'suizo', estilos = null, ex
   if (cdnJs) html = html.replace('<script src="../../themes/meta.js"></script>', `${cdnJs}\n<script src="../../themes/meta.js"></script>`);
   const fxTags = [...new Set(fxLocal)].map((f) => `<script src="../../${f}"></script>`).join('\n');
   if (fxTags) html = html.replace('<script src="../../fx/grafico.js"></script>', `<script src="../../fx/grafico.js"></script>\n${fxTags}`);
+  // La plantilla enlaza el motor con «../../» (decks/<nombre>/ del motor). Un deck en otra carpeta
+  // recibe la ruta relativa real hasta el motor, así que se abre directamente, se sirve y se empaqueta igual.
+  const motor = path.relative(dir, ROOT).split(path.sep).join('/');
+  if (motor !== '../..') html = html.replace(/(\s(?:src|href)=")\.\.\/\.\.\//g, `$1${encodeURI(motor || '.')}/`);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), html);
   fs.writeFileSync(path.join(dir, 'deck.css'), css || `/* Estilos propios de «${titulo}». Solo tokens de color (var(--…)). */\n`);
-  return { deck: nombre, archivo: path.relative(ROOT, path.join(dir, 'index.html')) };
+  return { deck: nombre, archivo: path.join(dir, 'index.html'), motor: ROOT };
 }

@@ -12,7 +12,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { loadSkills } from '@modelcontextprotocol/server/ext/skills/node';
 import { z } from 'zod';
-import { ROOT, outDir } from '../salida.mjs';
+import { ROOT, DECKS, EXTERNO, ARBOL, outDir, mostrar } from '../salida.mjs';
 import { revisar } from '../revisar.mjs';
 import { servir } from '../servidor.mjs';
 import { abrirNavegador, nuevaPagina, capturar, verificar, urlDeck } from '../verificar.mjs';
@@ -24,7 +24,8 @@ import { rbBuscar, rbFicha, rbCodigo, rbTecnica, rbPreparar, recetas, experiment
 const SKILL = path.join(ROOT, '.claude/skills/crear-presentacion');
 const STYLES = JSON.parse(fs.readFileSync(path.join(ROOT, 'themes/source.json'), 'utf8')).styles.map((s) => s.id);
 const Estilo = z.enum(STYLES);
-const Deck = z.string().describe('Nombre del deck en decks/ (p. ej. «roscon-2026»)');
+// Sin MOTOR_PROYECTO ni MOTOR_DECKS, las descripciones son las de siempre (los esquemas no cambian).
+const Deck = z.string().describe(EXTERNO ? `Nombre del deck, una carpeta de ${DECKS} (p. ej. «roscon-2026»)` : 'Nombre del deck en decks/ (p. ej. «roscon-2026»)');
 
 /* ---------- navegador y servidor perezosos, compartidos entre llamadas ---------- */
 // Se guarda la promesa: dos llamadas a la vez comparten el mismo navegador en lugar de abrir dos.
@@ -61,7 +62,9 @@ const seguro = (fn) => async (args) => { try { return await fn(args); } catch (e
 const lineas = (hs) => hs.map((h) => `${h.nivel === 'error' ? 'ERROR' : 'aviso'} ${h.where ? h.where + ' · ' : ''}${h.msg}`).join('\n') || 'sin hallazgos';
 
 const server = new McpServer({ name: 'motor-presentaciones', version: '1.0.0' }, {
-  instructions: 'Crea y revisa presentaciones HTML del motor (decks/<nombre>/index.html). Skills (extensión io.modelcontextprotocol/skills): skill://crear-presentacion/SKILL.md y skill://portar-react-bits/SKILL.md; si tu cliente no las ha cargado, léelas como recurso. Campos de cada tipo: catalogo con parte="tipos". Flujo: crear_deck → diapositiva_desde_spec por cada idea (o escribir_diapositiva con HTML del catálogo) → revisar → capturar para mirar las diapositivas → empaquetar. Una idea por diapositiva, títulos de ~28 caracteres, datos inventados marcados como «Datos de ejemplo».',
+  instructions: `Crea y revisa presentaciones HTML del motor. Motor en uso: ${ROOT}. Los decks se crean en ${DECKS}/<nombre>/index.html`
+    + (EXTERNO ? ` (carpeta del proyecto ${ARBOL}; las herramientas devuelven rutas absolutas). Imágenes y vídeos del proyecto: enlázalos con una ruta relativa desde la carpeta del deck (p. ej. ${path.relative(path.join(DECKS, 'x'), ARBOL).split(path.sep).join('/') || '.'}/docs/img/a.png); revisar avisa si no existen.` : '.')
+    + ` La portada y los separadores se hacen con diapositiva_desde_spec (tipos portada y separador), no con HTML propio. Skills (extensión io.modelcontextprotocol/skills): skill://crear-presentacion/SKILL.md y skill://portar-react-bits/SKILL.md; si tu cliente no las ha cargado, léelas como recurso. Campos de cada tipo: catalogo con parte="tipos". Flujo: crear_deck → diapositiva_desde_spec por cada idea (o escribir_diapositiva con HTML del catálogo) → revisar → capturar para mirar las diapositivas → empaquetar. Una idea por diapositiva, títulos de ~28 caracteres, datos inventados marcados como «Datos de ejemplo».`,
 });
 
 /* ---------- recursos ---------- */
@@ -88,12 +91,12 @@ server.registerTool('catalogo', {
 }));
 
 server.registerTool('listar_decks', {
-  title: 'Listar decks', description: 'Lista los decks de decks/.', inputSchema: z.object({}), annotations: { readOnlyHint: true },
+  title: 'Listar decks', description: EXTERNO ? `Lista los decks de ${DECKS}.` : 'Lista los decks de decks/.', inputSchema: z.object({}), annotations: { readOnlyHint: true },
 }, seguro(async () => texto(listarDecks().join('\n'))));
 
 server.registerTool('crear_deck', {
   title: 'Crear deck',
-  description: 'Crea decks/<nombre>/index.html vacío desde la plantilla (motor, piezas, gráficos y notas ya cargados) y deck.css. Después añade diapositivas con diapositiva_desde_spec.',
+  description: `Crea ${EXTERNO ? DECKS : 'decks'}/<nombre>/index.html vacío desde la plantilla (motor, piezas, gráficos y notas ya cargados) y deck.css. Después añade diapositivas con diapositiva_desde_spec.`,
   inputSchema: z.object({
     nombre: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).describe('Carpeta del deck: minúsculas y guiones'),
     titulo: z.string().describe('Título del documento (<title>)'),
@@ -101,7 +104,10 @@ server.registerTool('crear_deck', {
     estilos: z.array(Estilo).optional().describe('Estilos que se pueden elegir con la tecla S, en orden'),
     extras: z.array(z.string()).optional().describe('Opcional: katex, vc (fórmulas y fx/vc.js), d3-sankey, d3-cloud o rutas fx/<efecto>.js (también fx/experimental/…, solo para pruebas)'),
   }),
-}, seguro(async ({ nombre, titulo, estilo, estilos, extras }) => texto(crearDeck({ nombre, titulo, estilo, estilos, extras: extras || [] }))));
+}, seguro(async ({ nombre, titulo, estilo, estilos, extras }) => {
+  const r = crearDeck({ nombre, titulo, estilo, estilos, extras: extras || [] });
+  return texto(`Creado ${r.archivo} (motor: ${r.motor}). Para el resto de herramientas, deck: «${r.deck}».`);
+}));
 
 server.registerTool('indice', {
   title: 'Índice del deck', description: 'Diapositivas del deck en orden (id, sección, título, efecto, pasos) y número de errores y avisos.',
@@ -168,14 +174,14 @@ server.registerTool('capturar', {
 
 server.registerTool('verificar', {
   title: 'Verificar deck',
-  description: 'Recorre todas las diapositivas en varios estilos y en claro y oscuro; guarda las capturas en output/capturas/<deck>/ y devuelve los problemas, con la imagen de hasta 4 diapositivas afectadas.',
+  description: `Recorre todas las diapositivas en varios estilos y en claro y oscuro; guarda las capturas en ${EXTERNO ? mostrar(path.join(outDir([]), 'capturas')) : 'output/capturas'}/<deck>/ y devuelve los problemas, con la imagen de hasta 4 diapositivas afectadas.`,
   inputSchema: z.object({ deck: Deck, estilos: z.array(Estilo).default(['suizo', 'noche']), paso: z.string().default('ultimo') }),
   annotations: { readOnlyHint: false }, // escribe las capturas en output/capturas/
 }, seguro(async ({ deck, estilos, paso }) => {
   rutaDeck(deck);
   const { srv, browser } = await navegador();
   const r = await verificar({ deck, estilos, paso, reduced: true, browser, url: srv.url });
-  const content = [{ type: 'text', text: `${r.capturas.length} capturas en ${path.relative(ROOT, r.dir)}\n${r.hallazgos.map((h) => `[${h.estilo}/${h.modo}] ${h.id}: ${h.msg}`).join('\n') || 'Sin errores ni desbordes.'}` }];
+  const content = [{ type: 'text', text: `${r.capturas.length} capturas en ${mostrar(r.dir)}\n${r.hallazgos.map((h) => `[${h.estilo}/${h.modo}] ${h.id}: ${h.msg}`).join('\n') || 'Sin errores ni desbordes.'}` }];
   const malos = [...new Set(r.hallazgos.filter((h) => h.tipo === 'desborde').map((h) => h.id))].slice(0, 4);
   for (const id of malos) {
     const p = await nuevaPagina(browser, { estilo: estilos[0], modo: 'light', escala: 0.5, reduced: true });
@@ -187,16 +193,16 @@ server.registerTool('verificar', {
 const run = promisify(execFile);
 server.registerTool('empaquetar', {
   title: 'Empaquetar deck', description: 'Genera un único HTML con el motor en línea (para enviar o abrir con doble clic).',
-  inputSchema: z.object({ deck: Deck, carpeta: z.string().optional().describe('Carpeta de salida dentro del repositorio o de la carpeta personal; por defecto output/') }),
+  inputSchema: z.object({ deck: Deck, carpeta: z.string().optional().describe(EXTERNO ? `Carpeta de salida dentro del proyecto, del motor o de la carpeta personal; por defecto ${mostrar(outDir([]))}` : 'Carpeta de salida dentro del repositorio o de la carpeta personal; por defecto output/') }),
 }, seguro(async ({ deck, carpeta }) => {
   const f = rutaDeck(deck);
   let out = outDir();
   if (carpeta) {
-    out = path.resolve(ROOT, carpeta);
+    out = path.resolve(EXTERNO ? ARBOL : ROOT, carpeta);
     const dentro = (b) => out === b || out.startsWith(b + path.sep);
     const oculta = (b) => path.relative(b, out).split(path.sep).some((seg) => seg.startsWith('.') && seg !== '..');
-    const ok = (dentro(ROOT) && !oculta(ROOT)) || (dentro(os.homedir()) && !oculta(os.homedir()));
-    if (!ok) throw new Error(`Carpeta de salida no permitida: ${out} (debe estar en el repositorio o en tu carpeta personal, y no en una carpeta oculta)`);
+    const ok = [ROOT, ARBOL, os.homedir()].some((b) => dentro(b) && !oculta(b));
+    if (!ok) throw new Error(`Carpeta de salida no permitida: ${out} (debe estar en el motor, en el proyecto o en tu carpeta personal, y no en una carpeta oculta)`);
   }
   const { stdout } = await run(process.execPath, [path.join(ROOT, 'tools/bundle.mjs'), f, `--out=${out}`], { cwd: ROOT });
   return texto(stdout.trim());

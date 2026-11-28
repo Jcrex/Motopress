@@ -18,10 +18,12 @@ Este repositorio es un motor de diapositivas HTML/CSS/JS. Para crear, editar o r
 
 Todo lo que generan las herramientas va a la carpeta de salida: `output/` por defecto, con las presentaciones empaquetadas en la raíz y las capturas en `capturas/<nombre>/`. Para usar otra carpeta, añade `--out=<carpeta>` a la orden o define `MOTOR_OUT=<carpeta>`; la opción manda sobre la variable y las rutas relativas parten de la raíz del repositorio. Si el usuario indica una carpeta de salida, úsala con `--out=`.
 
+**Decks en otro proyecto:** con `MOTOR_PROYECTO=<carpeta>` los decks van a `<carpeta>/decks/` y la salida a `<carpeta>/output/` (`MOTOR_DECKS=<carpeta>` cambia solo la de decks). Lo respetan el MCP (`crear_deck` reescribe en la plantilla las rutas `../../` hacia el motor y responde con rutas absolutas; `listar_decks` solo muestra los del proyecto) y las órdenes de `tools/`, que aceptan el nombre del deck. Las imágenes del proyecto se enlazan con una ruta relativa desde la carpeta del deck (`../../docs/img/a.png`); `revisar` avisa si no existen. Sin variable, todo sigue en `decks/` del motor.
+
 Para cambiar colores o fuentes de un estilo, edita `themes/source.json` y ejecuta `node tools/build-themes.mjs --report`; no edites `themes/tokens.css` a mano.
 
 **Novedades del servidor MCP (28-nov-2026):** SDK 2.x y skills publicadas por MCP. Para ponerte al día, lee `planning/mcp/cambios-2026-11-28-skills.md`.
 
 **Arnés Pi (28-nov-2026):** configuración en `.pi/` (MCP, compactación y reglas). Estudio y uso en `planning/mcp/pi-arnes-2026-11-28.md`.
 
-**Fallo abierto (28-nov-2026):** el MCP crea los decks en `decks/` del motor en vez de en el proyecto desde el que se trabaja. Análisis y criterios de corrección en `planning/mcp/fallo-decks-fuera-del-proyecto.md`.
+**Fallo corregido (28-nov-2026):** el MCP creaba los decks en `decks/` del motor en vez de en el proyecto desde el que se trabaja; ahora se usa `MOTOR_PROYECTO` (ver arriba). Detalle en `planning/mcp/fallo-decks-fuera-del-proyecto.md`.

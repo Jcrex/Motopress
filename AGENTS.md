@@ -214,7 +214,21 @@ node tools/bundle.mjs decks/<nombre>/index.html --out=/ruta/entregas    # solo p
 export MOTOR_OUT=/ruta/entregas                                         # para toda la sesión
 ```
 
-Las rutas relativas parten de la raíz del repositorio. Si el usuario indica una carpeta de salida, úsala siempre con `--out=`.
+Las rutas relativas parten de la raíz del repositorio (o del proyecto, con `MOTOR_PROYECTO`). Si el usuario indica una carpeta de salida, úsala siempre con `--out=`.
+
+## Decks en otro proyecto
+
+Para presentar otro proyecto sin escribir en el motor, define `MOTOR_PROYECTO` con la carpeta de ese proyecto (el MCP la hereda del entorno con que se lanza):
+
+```bash
+export MOTOR_PROYECTO="$PWD"          # decks en $PWD/decks/, salida en $PWD/output/
+export MOTOR_DECKS=/ruta/decks        # opcional: solo la carpeta de los decks
+```
+
+- `crear_deck` crea `<proyecto>/decks/<nombre>/index.html`, con las rutas al motor ya calculadas (sustituyen a los `../../` de la plantilla), y responde con la ruta absoluta. Si copias la plantilla a mano, cambia tú esos `../../` por la ruta relativa real hasta el motor.
+- `listar_decks` solo muestra los decks del proyecto. `revisar.mjs`, `verificar.mjs` y `bundle.mjs` aceptan el nombre del deck.
+- Las imágenes y los vídeos del proyecto se enlazan con una ruta relativa desde la carpeta del deck: `<img src="../../docs/img/a.png">`. `revisar` avisa si el archivo no existe y `bundle` las incrusta.
+- `verificar` y `capturar` sirven el motor y el proyecto, y solo esos dos árboles.
 
 ## Cambiar colores o fuentes de un estilo
 

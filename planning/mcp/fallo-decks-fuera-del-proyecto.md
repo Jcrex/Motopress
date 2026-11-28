@@ -1,6 +1,6 @@
 # Fallo: el MCP crea los decks en el motor, no en el proyecto desde el que se trabaja
 
-Estado: **abierto** (detectado el 28-nov-2026). Nota para corregirlo desde este repositorio con Claude.
+Estado: **corregido** el 28-nov-2026 (detectado el mismo día). Ver «Corrección» al final.
 
 ## Síntoma
 
@@ -136,3 +136,34 @@ Cuando esté corregido, en `~/Proyectos/modelo-llm-optimizado` hay que:
   `zz-eval-*` siguen en la copia y el arnés los borra o archiva allí.
 - **En `.pi/mcp.json` de este repositorio**, `cwd: "."` sigue valiendo para usar `pi` en la raíz del
   motor.
+
+## Corrección (28-nov-2026)
+
+Se ha seguido la opción (a).
+
+| Archivo | Cambio |
+|---|---|
+| `tools/salida.mjs` | `MOTOR_PROYECTO` y `MOTOR_DECKS` → `DECKS` (carpeta activa), `ARBOL` (proyecto), `EXTERNO`. `outDir()` pasa a `<proyecto>/output` con `MOTOR_PROYECTO`. `raizServida()` devuelve la raíz común y los dos árboles permitidos. `mostrar()` da rutas relativas en el motor y absolutas fuera de él |
+| `tools/servidor.mjs` | `servir({ root, permitidas })`: sirve la raíz común, pero solo los archivos del motor y del proyecto (403 fuera; ocultos y `.db` siguen en 404, mirados dentro de cada árbol). Sin variable sirve `ROOT` como antes |
+| `tools/revisar.mjs` | `archivoDeck(nombre)` busca en `DECKS`. **Nuevo aviso:** `src`/`poster` locales de `img`, `video`, `source` y `audio` que no existen |
+| `tools/verificar.mjs` | `urlDeck` calcula la ruta del deck respecto a la raíz servida |
+| `tools/bundle.mjs` | Acepta el nombre del deck. Incrusta archivos del motor y del proyecto |
+| `tools/mcp/deck.mjs` | `listarDecks`/`crearDeck` usan `DECKS`. `crearDeck` reescribe los `../../` de la plantilla (`src`/`href`) con `path.relative(deck, ROOT)` y devuelve la ruta absoluta. `borrarDiapositiva` de la última diapositiva ya no da error: avisa de que el deck queda vacío (aviso 5) |
+| `tools/mcp/servidor.mjs` | Las `instructions` dicen el motor en uso, la carpeta de decks y cómo enlazar imágenes, y que portada y separadores van con `diapositiva_desde_spec` (avisos 2 y 3). `crear_deck` responde «Creado <ruta absoluta> (motor: …)». `empaquetar` admite carpetas del proyecto. **Sin variable, las 18 herramientas y sus esquemas son idénticos byte a byte** (comprobado con `tools/list` antes y después) |
+| `CLAUDE.md`, `AGENTS.md`, `README.md`, skill `crear-presentacion` | Documentado |
+
+Comprobado:
+- **Sin variable:** `revisar` da lo mismo en todos los decks y en `atlas/original` y `atlas/completo`, y el aviso nuevo no da falsos positivos. `verificar motor-pruebas` sale sin hallazgos y `bundle` funciona.
+- **Con `MOTOR_PROYECTO` (un proyecto en `/tmp`, con `docs/img/a.png`):**
+  - `crear_deck` crea el deck en el proyecto, con ruta absoluta.
+  - `diapositiva_desde_spec` con `../../docs/img/a.png` funciona.
+  - `revisar` sale limpio y avisa de una imagen que no existe.
+  - `capturar` y `verificar` muestran estilos e imagen sin errores de consola.
+  - `empaquetar` deja `<proyecto>/output/x.html`, que se abre solo y sin el motor.
+  - `listar_decks` solo da `x`.
+  - El servidor niega `/etc/passwd` y `../.bashrc` (403) y oculta `.env` y `.mcp.json` (404).
+
+No se ha hecho:
+- **`importar_recurso`** (aviso 1): añadiría una herramienta 19 y cambiaría la lista que usan las evaluaciones. Se cubre con el enlace relativo y el aviso de `revisar`.
+- **`MOTOR_URL` con decks externos:** el servidor externo tendría que servir la raíz común, no solo el motor.
+- **Pendiente en el proyecto vecino** (ver «Coordinación»): exportar `MOTOR_PROYECTO="$PWD"` en `scripts/pi-motopress.sh`.

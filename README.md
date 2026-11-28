@@ -53,7 +53,7 @@ motor/
 │   ├── verificar.mjs     capturas de un deck en varios estilos, modos y pasos, con errores y desbordes
 │   ├── servidor.mjs      servidor estático de la raíz (lo usan verificar y el MCP)
 │   └── mcp/              servidor MCP: edición por diapositivas, tipos de diapositiva y capturas
-│   └── salida.mjs        carpeta de salida común (output/, --out o MOTOR_OUT)
+│   └── salida.mjs        carpetas comunes: decks (MOTOR_PROYECTO, MOTOR_DECKS) y salida (output/, --out o MOTOR_OUT)
 ├── output/               presentaciones empaquetadas y capturas (no se sube a git)
 └── dist/atlas.html       versión de un solo archivo
 ```
@@ -181,6 +181,8 @@ node tools/bundle.mjs decks/motor-pruebas/index.html --fragment   # output/motor
 ```
 
 Sin archivo de destino, el resultado va a la carpeta de salida: `output/` por defecto, o la que indiques con `--out=<carpeta>` o con la variable `MOTOR_OUT` (la opción manda sobre la variable). `node tools/verificar.mjs <deck>` guarda allí sus capturas, en `capturas/<deck>/`.
+
+Con `MOTOR_PROYECTO=<carpeta>` los decks viven en `<carpeta>/decks/` y la salida en `<carpeta>/output/`, para presentar otro proyecto sin escribir en el motor. Las órdenes aceptan entonces el nombre del deck (`node tools/bundle.mjs <nombre>`), y el MCP crea, revisa, captura y empaqueta allí. Detalle en `AGENTS.md`.
 
 Para PDF, imprime desde Chrome: la hoja de impresión pone cada diapositiva en una página de 1920×1080.
 

@@ -1,8 +1,10 @@
 // Captura cada diapositiva de un deck en varios estilos y en claro y oscuro, y avisa
 // de errores de consola y de elementos que se salen del lienzo.
 // Uso: node tools/verificar.mjs <nombre|ruta> [estilo1,estilo2] [--paso=primero|ultimo|N] [--solo=id1,id2] [--out=<carpeta>]
-// <nombre> es un deck de decks/; una ruta con «/» (atlas/completo) o «.» (la raíz) se sirve tal cual.
-// Levanta su propio servidor de la raíz del repositorio (MOTOR_URL=http://… usa uno que ya esté en marcha).
+// <nombre> es un deck de la carpeta de decks activa (ver tools/salida.mjs); una ruta con «/» (atlas/completo)
+// o «.» (la raíz) se sirve tal cual.
+// Levanta su propio servidor (tools/servidor.mjs: el motor y, si los decks están fuera, también el proyecto).
+// MOTOR_URL=http://… usa uno que ya esté en marcha y que sirva la raíz del motor.
 // Capturas en <carpeta de salida>/capturas/<nombre>/ (output/ por defecto; ver tools/salida.mjs).
 // --paso: primero (por defecto, los data-step ocultos), ultimo (todos revelados) o un número.
 // VERIF_REDUCED=1 captura con movimiento reducido (estado final de las animaciones).
@@ -13,14 +15,18 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { outDir, positional } from './salida.mjs';
+import { outDir, positional, raizServida } from './salida.mjs';
+import { archivoDeck } from './revisar.mjs';
 import { servir } from './servidor.mjs';
 
-// Nombre de carpeta de capturas y ruta relativa a la raíz para un deck o una ruta.
-export function urlDeck(deck) {
+// Nombre de carpeta de capturas y ruta (URL relativa a la raíz servida) para un deck o una ruta.
+// root: raíz que sirve el servidor (por defecto, la de raizServida()).
+export function urlDeck(deck, root = raizServida().root) {
   const isPath = deck === '.' || deck.includes('/');
   const rel = deck.replace(/^\.\/?|\/+$/g, '');
-  return { nombre: isPath ? rel.replace(/\//g, '-') || 'raiz' : deck, ruta: isPath ? (rel ? rel + '/' : '') : `decks/${deck}/` };
+  const dir = path.dirname(archivoDeck(deck.endsWith('.html') ? deck : deck.replace(/\/+$/, '') || '.'));
+  const r = path.relative(root, dir).split(path.sep).filter(Boolean).map(encodeURIComponent).join('/');
+  return { nombre: isPath ? rel.replace(/\/index\.html$/, '').replace(/^\/+/, '').replace(/\//g, '-') || 'raiz' : deck, ruta: r ? r + '/' : '' };
 }
 
 // Chromium: CHROMIUM_PATH, el que espera Playwright o, si falta, el más reciente de su caché.

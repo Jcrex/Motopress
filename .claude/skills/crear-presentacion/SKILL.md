@@ -16,7 +16,7 @@ Si piden un efecto «como el X de react-bits», `rb_buscar` primero: si ya está
 ## Flujo
 
 1. **Guion antes que HTML.** Una idea por diapositiva. Para cada una decide la forma: cifra, tabla, gráfico, diagrama, proceso o imagen. Pregunta al usuario solo lo que no puedas deducir (estilo, carpeta de salida, datos reales).
-2. **Crea el deck** copiando `plantilla.html` (de esta carpeta) a `decks/<nombre>/index.html` y crea `decks/<nombre>/deck.css` (aunque esté vacío: la plantilla lo enlaza).
+2. **Crea el deck** copiando `plantilla.html` (de esta carpeta) a `decks/<nombre>/index.html` y crea `decks/<nombre>/deck.css` (aunque esté vacío: la plantilla lo enlaza). Con el MCP, `crear_deck` lo hace por ti. Si se trabaja desde otro proyecto (`MOTOR_PROYECTO`), el deck va a `<proyecto>/decks/<nombre>/` con las rutas al motor ya calculadas; usa la ruta absoluta que devuelve `crear_deck`. Las imágenes del proyecto se enlazan con una ruta relativa desde la carpeta del deck (`../../docs/img/a.png`). La portada y los separadores, con `diapositiva_desde_spec` (tipos `portada` y `separador`).
 3. **Escribe las diapositivas** con lo que hay en `catalogo.md`, en este orden de preferencia:
    1. HTML estático con bloques y piezas por clase (`cifra`, `etapas`, `checklist`, `bento`…).
    2. Datos numéricos: `<figure class="grafico">` (barras, columnas, líneas, dispersión) con el JSON dentro.
@@ -34,7 +34,7 @@ Si piden un efecto «como el X de react-bits», `rb_buscar` primero: si ya está
 - Cuerpo útil de unos 1664×630 px: si no cabe, divide en dos diapositivas en vez de encoger el texto.
 - `render()` deja el estado final completo; `play()` solo anima.
 
-`revisar.mjs` ya comprueba: atributos obligatorios, `id` duplicados, orden de los scripts, estilos, efectos, pintores, revelados y presets de título inexistentes, colores literales, texto por debajo de 22 px, títulos largos, listas con demasiados elementos y el JSON de los `.grafico`.
+`revisar.mjs` ya comprueba: atributos obligatorios, `id` duplicados, orden de los scripts, estilos, efectos, pintores, revelados y presets de título inexistentes, colores literales, texto por debajo de 22 px, títulos largos, listas con demasiados elementos, el JSON de los `.grafico` e imágenes o vídeos locales que no existen (aviso).
 
 ## Errores frecuentes
 
