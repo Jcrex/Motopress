@@ -166,4 +166,4 @@ Comprobado:
 No se ha hecho:
 - **`importar_recurso`** (aviso 1): añadiría una herramienta 19 y cambiaría la lista que usan las evaluaciones. Se cubre con el enlace relativo y el aviso de `revisar`.
 - **`MOTOR_URL` con decks externos:** el servidor externo tendría que servir la raíz común, no solo el motor.
-- **Pendiente en el proyecto vecino** (ver «Coordinación»): exportar `MOTOR_PROYECTO="$PWD"` en `scripts/pi-motopress.sh`.
+- **Hecho en el proyecto vecino** (28-nov, `2383dc4`): `scripts/pi-motopress.sh` exporta `MOTOR_PROYECTO` con la carpeta de lanzamiento (no dentro del motor o de la copia, ni en la carpeta personal) y `config/pi/motopress.ts` la pasa en el `env` del MCP. Comprobado con un servidor falso.
