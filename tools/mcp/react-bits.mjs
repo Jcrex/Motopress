@@ -5,11 +5,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ROOT } from '../salida.mjs';
+import { ROOT, SKILLS } from '../salida.mjs';
 
 export const RB = path.resolve(process.env.RB_PATH || path.join(os.homedir(), 'Proyectos/react-bits'));
 const DB = path.join(ROOT, 'planning/atlas/atlas.db');
-const RECETAS = path.join(ROOT, '.claude/skills/portar-react-bits/recetas.md');
+const RECETAS = path.join(SKILLS, 'portar-react-bits/references/recetas.md');
 const EXP = path.join(ROOT, 'fx/experimental');
 
 let db = null;
@@ -181,7 +181,7 @@ export function rbCodigo({ nombre, parte = 'resumen', desde, hasta }) {
 export function recetas() { return fs.existsSync(RECETAS) ? fs.readFileSync(RECETAS, 'utf8') : ''; }
 export function rbTecnica(tecnica) {
   const md = recetas();
-  if (!md) throw new Error('Falta .claude/skills/portar-react-bits/recetas.md');
+  if (!md) throw new Error('Falta .agents/skills/portar-react-bits/references/recetas.md');
   const secciones = md.split(/\n(?=## )/);
   const t = String(tecnica).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // texto literal, no expresión regular
   const sec = secciones.find((s) => new RegExp(`^## .*(?:^|[^\\w])${t}(?:[^\\w]|$)`, 'im').test(s.split('\n')[0]));

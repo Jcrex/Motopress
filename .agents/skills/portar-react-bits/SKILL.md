@@ -1,6 +1,7 @@
 ---
 name: portar-react-bits
 description: Use when porting a react-bits component (~/Proyectos/react-bits) to the motor, working on the «quizás» of the Atlas Completo (lotes L06–L09), studying how a react-bits effect is implemented (shaders, motion, GSAP, canvas), or when the user asks for an effect «como el X de react-bits».
+compatibility: "Necesita el repositorio Motopress con planning/atlas/atlas.db, un clon de react-bits (RB_PATH) y las herramientas rb_* del servidor MCP «motor»."
 ---
 
 # Portar un componente de react-bits al motor
@@ -14,11 +15,11 @@ react-bits está hecho en React (hooks, motion, ogl, three) y casi siempre depen
 | `rb_buscar` | ¿Existe ya en el motor? ¿Qué veredicto tiene? Filtros: texto, categoría, veredicto, técnica, estado (`portado`, `quizas`, `libre`) |
 | `rb_ficha` | Props con sus valores por defecto, técnicas, shaders y uniforms, eventos, veredicto y motivo, estilos que encajan, equivalente en el motor |
 | `rb_codigo` | Solo la parte que necesitas, con líneas: `resumen` (mapa del archivo), `shaders`, `props`, `bucle`, `eventos`, `css`, `uso`, `presets` o un rango |
-| `rb_tecnica` | La receta de traducción de una técnica y ejemplos ya portados (también en `recetas.md`) |
+| `rb_tecnica` | La receta de traducción de una técnica y ejemplos ya portados (también en [references/recetas.md](references/recetas.md)) |
 | `rb_preparar` | Escribe `fx/experimental/<nombre>.js` con la cabecera rellena, los shaders extraídos y el esqueleto del destino |
 | `capturar` | Mirar el resultado en un estilo y modo |
 
-Sin MCP: la misma información está en `planning/atlas/atlas.db` (tabla `react_bits`) y en el clon; `recetas.md` está en esta carpeta.
+Sin MCP: la misma información está en `planning/atlas/atlas.db` (tabla `react_bits`) y en el clon; [references/recetas.md](references/recetas.md) está en esta skill.
 
 ## Flujo
 

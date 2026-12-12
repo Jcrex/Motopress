@@ -8,7 +8,13 @@ Este repositorio es un motor de diapositivas en HTML, CSS y JavaScript sin paso 
 
 - Si tu agente admite MCP, conecta el servidor del repositorio (`node tools/mcp/servidor.mjs`, ya registrado en `.mcp.json`): crea decks, añade diapositivas desde datos estructurados (`diapositiva_desde_spec`), las revisa y devuelve capturas. Requiere `npm install` una vez.
 
-- Si tu agente admite skills, carga `.agents/skills/crear-presentacion/SKILL.md` (enlace a `.claude/skills/crear-presentacion/`): tiene la plantilla lista, el catálogo de piezas y efectos (incluidos `secuencia` y `vc-plot`, que aceptan tus datos) y un ejemplo de efecto con datos en el HTML.
+- Si tu agente admite skills, las tiene en `.agents/skills/`, en el formato Agent Skills. El servidor MCP también las publica como `skill://<nombre>/SKILL.md`; `.claude/skills` es solo un enlace para Claude Code. Son cuatro, en este orden:
+  - `escribir-guion-presentacion`: el guion, donde cada diapositiva es una spec;
+  - `corregir-guion-presentacion`: repasa o adapta un guion;
+  - `crear-presentacion`: del guion al deck, con la plantilla en `assets/` y el catálogo de piezas y efectos en `references/`;
+  - `portar-react-bits`: efectos nuevos.
+
+  El guion se comprueba y se convierte en deck con `node tools/guion.mjs revisar|construir <guion.md>`.
 
 - En opencode no hay que configurar nada: `opencode.jsonc` ya declara el modelo local y el servidor MCP (sus herramientas aparecen como `motor_<nombre>`). Los campos de `diapositiva_desde_spec` están en la ficha del final de este archivo.
 
@@ -108,7 +114,7 @@ Piezas disponibles:
 - Entrada animada del título: `data-title-fx="auto"` en cualquier diapositiva; `"none"` la quita de una portada.
 - Revelado con el gesto del estilo: `data-reveal="auto"` en un elemento con `data-step`.
 - Piezas listas (sin `data-fx`, se combinan): número grande `<span class="cifra" data-value="97.3" data-suf=" %"></span>`; proceso `<ol class="etapas"><li data-step><b>Fase</b><small>detalle</small></li></ol>`; hitos `<ul class="checklist"><li data-step data-end="ok|warn|err">…</li></ul>`; índice `<ol class="agenda"></ol>`; foco por pasos `<div class="reticula">` con hijos `data-target="0|1|…" data-label="…"`; rejilla `<div class="bento">`; tarjetas apiladas `<div class="mazo">`; bordes `class="chispa"` o `class="rayo"` en un panel; texto `class="descifra"`; split-flap `<div class="paleta" data-words="A|B">`; terminal `<div class="term teclea">`; nivel `<div class="deposito" data-value="72">`. Fondos de portada con `data-painter`: `grano`, `hilos`, `radar`, `topo`, `isolineas`, `escaner`, `velo`. Detalles en README.
-- Gráficos con tus datos (barras, columnas, líneas, dispersión), sin escribir JavaScript: carga `../../fx/grafico.js` y usa `<figure class="grafico" data-tipo="barras"><script type="application/json">{"datos": [["A", 3], ["B", 5]]}</script></figure>`. Detalles en `.claude/skills/crear-presentacion/catalogo.md`.
+- Gráficos con tus datos (barras, columnas, líneas, dispersión), sin escribir JavaScript: carga `../../fx/grafico.js` y usa `<figure class="grafico" data-tipo="barras"><script type="application/json">{"datos": [["A", 3], ["B", 5]]}</script></figure>`. Detalles en `.agents/skills/crear-presentacion/references/catalogo.md`.
 - Notas del orador: `<aside class="notes">` en la diapositiva; la tecla N las abre en otra ventana.
 - Sin `data-fx`, la diapositiva es HTML estático. Es la opción más segura.
 

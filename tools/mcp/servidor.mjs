@@ -8,11 +8,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
-import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
+import { McpServer, ResourceTemplate, ResourceNotFoundError, SUPPORTED_PROTOCOL_VERSIONS } from '@modelcontextprotocol/server';
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { loadSkills } from '@modelcontextprotocol/server/ext/skills/node';
 import { z } from 'zod';
-import { ROOT, DECKS, EXTERNO, ARBOL, outDir, mostrar } from '../salida.mjs';
+import { ROOT, SKILLS, DECKS, EXTERNO, ARBOL, outDir, mostrar } from '../salida.mjs';
 import { revisar } from '../revisar.mjs';
 import { servir } from '../servidor.mjs';
 import { abrirNavegador, nuevaPagina, capturar, verificar, urlDeck } from '../verificar.mjs';
@@ -21,7 +21,7 @@ import { Spec, renderSpec, TIPOS } from './tipos.mjs';
 import { fichaTipos } from './ficha.mjs';
 import { rbBuscar, rbFicha, rbCodigo, rbTecnica, rbPreparar, recetas, experimentales } from './react-bits.mjs';
 
-const SKILL = path.join(ROOT, '.claude/skills/crear-presentacion');
+const SKILL = path.join(SKILLS, 'crear-presentacion');
 const STYLES = JSON.parse(fs.readFileSync(path.join(ROOT, 'themes/source.json'), 'utf8')).styles.map((s) => s.id);
 const Estilo = z.enum(STYLES);
 // Sin MOTOR_PROYECTO ni MOTOR_DECKS, las descripciones son las de siempre (los esquemas no cambian).
@@ -61,20 +61,39 @@ const fallo = (e) => ({ isError: true, content: [{ type: 'text', text: e && e.me
 const seguro = (fn) => async (args) => { try { return await fn(args); } catch (e) { return fallo(e); } };
 const lineas = (hs) => hs.map((h) => `${h.nivel === 'error' ? 'ERROR' : 'aviso'} ${h.where ? h.where + ' · ' : ''}${h.msg}`).join('\n') || 'sin hallazgos';
 
-const server = new McpServer({ name: 'motor-presentaciones', version: '1.0.0' }, {
+/* ---------- protocolo ----------
+ * Revisión 2026-07-28 (sin estado: server/discover, _meta por petición, resultType, ttlMs/cacheScope) y, en el
+ * mismo stdio, las de 2025 con initialize, para los clientes de hoy (Claude Code, Pi, opencode). serveStdio
+ * decide la era con el primer mensaje y crea la instancia con crearServidor(); puede crear una de sondeo y
+ * descartarla, así que todo el estado compartido (navegador, servidor HTTP, skills) vive fuera de la función. */
+const MODERNA = '2026-07-28';
+const VERSIONES = [MODERNA, ...SUPPORTED_PROTOCOL_VERSIONS.filter((v) => v !== MODERNA)];
+// Caché (2026-07-28): las listas no cambian mientras vive el proceso; los recursos de archivos, poco.
+// «private»: las descripciones pueden llevar rutas de esta máquina (MOTOR_PROYECTO).
+const FIJO = { ttlMs: 5 * 60_000, cacheScope: 'private' };
+const ARCHIVO = { ttlMs: 60_000, cacheScope: 'private' };
+const skills = await loadSkills(SKILLS, { cacheHint: ARCHIVO });
+
+function crearServidor() {
+const server = new McpServer({
+  name: 'motor-presentaciones', title: 'Motopress', version: '1.1.0',
+  description: 'Motor de presentaciones HTML: guiones, decks por diapositivas, revisión, capturas y empaquetado.',
+}, {
+  supportedProtocolVersions: VERSIONES,
+  cacheHints: { 'server/discover': FIJO, 'tools/list': FIJO, 'prompts/list': FIJO, 'resources/templates/list': FIJO },
   instructions: `Crea y revisa presentaciones HTML del motor. Motor en uso: ${ROOT}. Los decks se crean en ${DECKS}/<nombre>/index.html`
     + (EXTERNO ? ` (carpeta del proyecto ${ARBOL}; las herramientas devuelven rutas absolutas). Imágenes y vídeos del proyecto: enlázalos con una ruta relativa desde la carpeta del deck (p. ej. ${path.relative(path.join(DECKS, 'x'), ARBOL).split(path.sep).join('/') || '.'}/docs/img/a.png); revisar avisa si no existen.` : '.')
-    + ` La portada y los separadores se hacen con diapositiva_desde_spec (tipos portada y separador), no con HTML propio. Skills (extensión io.modelcontextprotocol/skills): skill://crear-presentacion/SKILL.md y skill://portar-react-bits/SKILL.md; si tu cliente no las ha cargado, léelas como recurso. Campos de cada tipo: catalogo con parte="tipos". Flujo: crear_deck → diapositiva_desde_spec por cada idea (o escribir_diapositiva con HTML del catálogo) → revisar → capturar para mirar las diapositivas → empaquetar. Una idea por diapositiva, títulos de ~28 caracteres, datos inventados marcados como «Datos de ejemplo».`,
+    + ` La portada y los separadores se hacen con diapositiva_desde_spec (tipos portada y separador), no con HTML propio. Skills (extensión io.modelcontextprotocol/skills; si tu cliente no las ha cargado, léelas como recurso): skill://escribir-guion-presentacion/SKILL.md (guion: una diapositiva = una spec), skill://corregir-guion-presentacion/SKILL.md (revisar o adaptar un guion), skill://crear-presentacion/SKILL.md (del guion al deck) y skill://portar-react-bits/SKILL.md (efectos nuevos). Orden: guion → corregir guion → deck. Campos de cada tipo: catalogo con parte="tipos". Flujo: crear_deck → diapositiva_desde_spec por cada idea (o escribir_diapositiva con HTML del catálogo) → revisar → capturar para mirar las diapositivas → empaquetar. Una idea por diapositiva, títulos de ~28 caracteres, datos inventados marcados como «Datos de ejemplo».`,
 });
 
 /* ---------- recursos ---------- */
-server.registerResource('guia', 'motor://guia', { title: 'Guía para crear presentaciones', mimeType: 'text/markdown' },
+server.registerResource('guia', 'motor://guia', { title: 'Guía para crear presentaciones', mimeType: 'text/markdown', cacheHint: ARCHIVO },
   async (uri) => ({ contents: [{ uri: uri.href, text: fs.readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8') }] }));
-server.registerResource('catalogo', 'motor://catalogo', { title: 'Catálogo de piezas, gráficos y efectos', mimeType: 'text/markdown' },
-  async (uri) => ({ contents: [{ uri: uri.href, text: fs.readFileSync(path.join(SKILL, 'catalogo.md'), 'utf8') }] }));
+server.registerResource('catalogo', 'motor://catalogo', { title: 'Catálogo de piezas, gráficos y efectos', mimeType: 'text/markdown', cacheHint: ARCHIVO },
+  async (uri) => ({ contents: [{ uri: uri.href, text: fs.readFileSync(path.join(SKILL, 'references/catalogo.md'), 'utf8') }] }));
 
 // Carácter de cada estilo (themes/source.json): para elegir estilo sin abrir el CSS.
-server.registerResource('estilos', 'motor://estilos', { title: 'Estilos del motor', mimeType: 'text/markdown' }, async (uri) => {
+server.registerResource('estilos', 'motor://estilos', { title: 'Estilos del motor', mimeType: 'text/markdown', cacheHint: ARCHIVO }, async (uri) => {
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, 'themes/source.json'), 'utf8'));
   const md = src.styles.map((e) => `## ${e.id} · ${e.full || e.name}\n\n${e.mood || ''}\n\n- Armonía: ${e.harmony || '—'}\n- Fuentes: ${Object.values(e.fontNames || {}).filter((v, i, a) => a.indexOf(v) === i).join(', ') || '—'}\n- Movimiento: ${e.motion?.easeNote || e.motion?.dur || '—'}${e.refs?.length ? `\n- Referencias: ${e.refs.join('; ')}` : ''}`).join('\n\n');
   return { contents: [{ uri: uri.href, text: `# Estilos (data-style)\n\n${md}\n` }] };
@@ -84,7 +103,9 @@ server.registerResource('deck', new ResourceTemplate('motor://deck/{nombre}', {
   list: async () => ({ resources: listarDecks().map((d) => ({ uri: `motor://deck/${d}`, name: d, mimeType: 'application/json' })) }),
   complete: { nombre: (v) => listarDecks().filter((d) => d.startsWith(v || '')) },
 }), { title: 'Índice de un deck', mimeType: 'application/json' }, async (uri, { nombre }) => {
-  rutaDeck(nombre);
+  // Recurso inexistente: -32602 con la URI (2026-07-28, SEP-2164).
+  try { rutaDeck(nombre); } catch { throw new ResourceNotFoundError(uri.href, `Nombre de deck no válido: «${nombre}»`); }
+  if (!listarDecks().includes(nombre)) throw new ResourceNotFoundError(uri.href, `No existe el deck «${nombre}»`);
   const r = revisar(nombre);
   return { contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify({ deck: r.deck, errores: r.errores, avisos: r.avisos, diapositivas: r.indice }, null, 2) }] };
 });
@@ -102,7 +123,7 @@ server.registerTool('catalogo', {
   const tipos = `${fichaTipos()}\nTipos de diapositiva (diapositiva_desde_spec): ${TIPOS.join(', ')}.\nEstilos: ${STYLES.join(', ')}.\nEfectos data-fx registrados: ${fx.join(', ')}.`
     + (exp.length ? `\n\nExperimentales (ports de react-bits; solo para el Atlas Completo, no los uses en un deck hasta que pasen a estable):\n${exp.map((e) => `- ${e.archivo}: ${e.resumen}`).join('\n')}` : '');
   if (parte === 'tipos') return texto(tipos);
-  const cat = fs.readFileSync(path.join(SKILL, 'catalogo.md'), 'utf8');
+  const cat = fs.readFileSync(path.join(SKILL, 'references/catalogo.md'), 'utf8');
   return texto(parte === 'piezas' ? cat : `${tipos}\n\n${cat}`);
 }));
 
@@ -272,7 +293,7 @@ server.registerTool('rb_preparar', {
     forzar: z.boolean().optional(),
   }),
 }, seguro(async (a) => texto(rbPreparar(a))));
-server.registerResource('recetas-react-bits', 'motor://react-bits/recetas', { title: 'Recetas para portar react-bits', mimeType: 'text/markdown' },
+server.registerResource('recetas-react-bits', 'motor://react-bits/recetas', { title: 'Recetas para portar react-bits', mimeType: 'text/markdown', cacheHint: ARCHIVO },
   async (uri) => ({ contents: [{ uri: uri.href, text: recetas() }] }));
 
 /* ---------- prompt ---------- */
@@ -283,11 +304,34 @@ server.registerPrompt('nueva-presentacion', {
 }, ({ tema, nombre, estilo }) => ({
   messages: [{ role: 'user', content: { type: 'text', text: `Crea una presentación con el motor sobre: ${tema}.
 1. Lee la skill skill://crear-presentacion/SKILL.md (o el recurso motor://guia, que es el mismo texto) y llama a catalogo con parte="tipos".
-2. Escribe un guion: una idea por diapositiva y, para cada una, el tipo (portada, problema, cifra, grafico, proceso, tarjetas, tabla, comparacion, cita, cierre…).
+2. Escribe el guion con la skill skill://escribir-guion-presentacion/SKILL.md: una idea por diapositiva, cada una con su tipo y el JSON de su spec. Repásalo con skill://corregir-guion-presentacion/SKILL.md.
 3. crear_deck${nombre ? ` con nombre «${nombre}»` : ''}${estilo ? ` y estilo ${estilo}` : ''}.
-4. diapositiva_desde_spec para cada diapositiva, en orden. Títulos de ~28 caracteres; datos que no vengan del usuario, marcados como «Datos de ejemplo».
+4. diapositiva_desde_spec para cada diapositiva del guion, en orden: spec = { tipo, id, seccion } + su JSON. Títulos de ~28 caracteres; datos que no vengan del usuario, marcados como «Datos de ejemplo».
 5. revisar y corregir; capturar las diapositivas en claro y en oscuro y arreglar lo que se vea mal.
 6. empaquetar al final.` } }],
+}));
+
+server.registerPrompt('escribir-guion', {
+  title: 'Escribir un guion',
+  description: 'Guion de una presentación en el formato del motor: cada diapositiva es una spec de diapositiva_desde_spec.',
+  argsSchema: z.object({ tema: z.string(), publico: z.string().optional(), duracion: z.string().optional().describe('minutos') }),
+}, ({ tema, publico, duracion }) => ({
+  messages: [{ role: 'user', content: { type: 'text', text: `Escribe el guion de una presentación sobre: ${tema}.${publico ? `\nPúblico: ${publico}.` : ''}${duracion ? `\nDuración: ${duracion} min.` : ''}
+1. Lee la skill skill://escribir-guion-presentacion/SKILL.md y su plantilla skill://escribir-guion-presentacion/assets/plantilla-guion.md; llama a catalogo con parte="tipos" para los campos de cada tipo.
+2. Escribe el arco (secciones) y después una diapositiva por idea: «## id · tipo», «Idea:», y el bloque json con los campos del tipo.
+3. Datos que no vengan del usuario, con «nota»: «Datos de ejemplo». No construyas el deck todavía: entrega el guion.` } }],
+}));
+
+server.registerPrompt('corregir-guion', {
+  title: 'Corregir un guion',
+  description: 'Revisa o adapta un guion (también en texto libre) al formato del motor y deja una idea por diapositiva.',
+  argsSchema: z.object({ guion: z.string().describe('Ruta del guion o su texto') }),
+}, ({ guion }) => ({
+  messages: [{ role: 'user', content: { type: 'text', text: `Corrige este guion para el motor:\n\n${guion}\n
+1. Lee la skill skill://corregir-guion-presentacion/SKILL.md (y, para el formato, skill://escribir-guion-presentacion/SKILL.md).
+2. Si no está en el formato del motor, conviértelo sin cambiar los datos del autor.
+3. Valida cada diapositiva con diapositiva_desde_spec y solo_html: true (o con node tools/guion.mjs revisar si tienes shell) hasta que no haya errores.
+4. Resume los cambios y lo que queda pendiente del autor.` } }],
 }));
 
 server.registerPrompt('mejorar-deck', {
@@ -310,7 +354,7 @@ server.registerPrompt('portar-componente', {
   argsSchema: z.object({ nombre: z.string().describe('Nombre en react-bits, p. ej. GlitchText') }),
 }, ({ nombre }) => ({
   messages: [{ role: 'user', content: { type: 'text', text: `Porta «${nombre}» de react-bits al motor.
-1. Lee la skill skill://portar-react-bits/SKILL.md (y su recetas.md, o el recurso motor://react-bits/recetas).
+1. Lee la skill skill://portar-react-bits/SKILL.md (y su references/recetas.md, o el recurso motor://react-bits/recetas).
 2. rb_ficha de «${nombre}»: veredicto, props, técnicas y qué hay ya en el motor. Si ya está portado o una pieza lo cubre (catalogo, tabla de equivalencias), dilo y para.
 3. rb_codigo con parte="resumen" y después las partes que necesites (shaders, bucle, props); rb_tecnica para cada técnica.
 4. rb_preparar con el destino adecuado (pintor, pieza, efecto o titulo): escribe fx/experimental/<nombre>.js con el contrato y el esqueleto.
@@ -318,10 +362,13 @@ server.registerPrompt('portar-componente', {
 6. Pruébalo en el Atlas Completo (atlas/completo) con revisar y capturar en los estilos que encajan; no lo uses en decks hasta que pase a estable.` } }],
 }));
 
-/* ---------- skills (SEP-2640): .claude/skills servidas como skill://<nombre>/… ---------- */
-// Un solo punto de verdad: las mismas carpetas que leen Claude Code, OpenCode y Pi desde el disco.
+/* ---------- skills (SEP-2640): .agents/skills servidas como skill://<nombre>/… ---------- */
+// Un solo punto de verdad: .agents/skills, la carpeta común de Agent Skills (Pi, OpenCode y otros la leen
+// del disco; Claude Code, por el enlace .claude/skills).
 // Un cliente con la extensión las lista con skills/list; cualquier otro las lee con resources/read.
-(await loadSkills(path.join(ROOT, '.claude/skills'))).attach(server);
+skills.attach(server);
+return server;
+}
 
-await server.connect(new StdioServerTransport());
+serveStdio(() => crearServidor());
 console.error('[motor-mcp] listo');

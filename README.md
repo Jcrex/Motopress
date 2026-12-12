@@ -157,12 +157,22 @@ Los fondos de Cromo, Arcilla y Nube usan WebGL. Si el navegador no da contexto W
 
 ## Servidor MCP
 
-`tools/mcp/servidor.mjs` expone el motor a cualquier agente con MCP (Claude Code lo carga desde `.mcp.json`; antes, `npm install`). Herramientas: `catalogo`, `listar_decks`, `crear_deck`, `indice`, `leer_diapositiva`, `diapositiva_desde_spec`, `escribir_diapositiva`, `borrar_diapositiva`, `mover_diapositiva`, `revisar`, `capturar` (devuelve la imagen), `verificar` y `empaquetar`; recursos `motor://guia`, `motor://catalogo`, `motor://estilos` (carácter de cada estilo) y `motor://deck/<nombre>` (índice de un deck); prompts `nueva-presentacion`, `mejorar-deck` y `portar-componente`; y las skills como `skill://<nombre>/SKILL.md`. Para portar componentes de react-bits: `rb_buscar`, `rb_ficha`, `rb_codigo`, `rb_tecnica` y `rb_preparar` (leen `planning/atlas/atlas.db` y el clon de `RB_PATH`, por defecto `~/Proyectos/react-bits`; guía en la skill `portar-react-bits`). `diapositiva_desde_spec` convierte un JSON de un tipo (portada, problema, cifra, cifras, tarjetas, proceso, comparacion, grafico, tabla, imagen, terminal, cita, checklist, separador, cierre, libre) en HTML con las clases `tp-` de `engine.css`. Ejemplos de todos en `decks/motor-pruebas/` (sección «Tipos»).
+`tools/mcp/servidor.mjs` (protocolo MCP 2026-07-28, y 2025-11-25 con `initialize` en el mismo stdio) expone el motor a cualquier agente con MCP (Claude Code lo carga desde `.mcp.json`; antes, `npm install`). Herramientas: `catalogo`, `listar_decks`, `crear_deck`, `indice`, `leer_diapositiva`, `diapositiva_desde_spec`, `escribir_diapositiva`, `borrar_diapositiva`, `mover_diapositiva`, `revisar`, `capturar` (devuelve la imagen), `verificar` y `empaquetar`; recursos `motor://guia`, `motor://catalogo`, `motor://estilos` (carácter de cada estilo) y `motor://deck/<nombre>` (índice de un deck); prompts `nueva-presentacion`, `mejorar-deck` y `portar-componente`; y las skills como `skill://<nombre>/SKILL.md`. Para portar componentes de react-bits: `rb_buscar`, `rb_ficha`, `rb_codigo`, `rb_tecnica` y `rb_preparar` (leen `planning/atlas/atlas.db` y el clon de `RB_PATH`, por defecto `~/Proyectos/react-bits`; guía en la skill `portar-react-bits`). `diapositiva_desde_spec` convierte un JSON de un tipo (portada, problema, cifra, cifras, tarjetas, proceso, comparacion, grafico, tabla, imagen, terminal, cita, checklist, separador, cierre, libre) en HTML con las clases `tp-` de `engine.css`. Ejemplos de todos en `decks/motor-pruebas/` (sección «Tipos»).
 
 ### Cómo se invoca
 
-- **Skills:** `/crear-presentacion` y `/portar-react-bits` en Claude Code. También se activan solas al pedir una presentación o un efecto «como el X de react-bits». Otros clientes las leen del disco (`.claude/skills/`) o por MCP (`skill://…`).
-- **Prompts MCP:** `/mcp__motor__nueva-presentacion`, `/mcp__motor__mejorar-deck` y `/mcp__motor__portar-componente`.
+- **Skills** (en `.agents/skills/`, formato [Agent Skills](https://agentskills.io/specification); `.claude/skills` es un enlace para Claude Code):
+  - `/escribir-guion-presentacion` escribe el guion; cada diapositiva lleva su spec en JSON;
+  - `/corregir-guion-presentacion` lo repasa o adapta uno que ya exista;
+  - `/crear-presentacion` construye y revisa el deck;
+  - `/portar-react-bits` porta efectos nuevos.
+
+  También se activan solas al pedir un guion, una presentación o un efecto «como el X de react-bits». Otros clientes las leen del disco (`.agents/skills/`) o por MCP (`skill://<nombre>/SKILL.md`, extensión `io.modelcontextprotocol/skills`).
+- **Guiones:**
+  - `node tools/guion.mjs revisar <guion.md>` valida el guion contra el mismo esquema que el MCP;
+  - `node tools/guion.mjs construir <guion.md>` crea o actualiza el deck;
+  - `node tools/guion.mjs campos` muestra los campos de cada tipo.
+- **Prompts MCP:** `/mcp__motor__nueva-presentacion`, `/mcp__motor__escribir-guion`, `/mcp__motor__corregir-guion`, `/mcp__motor__mejorar-deck` y `/mcp__motor__portar-componente`.
 - **Herramientas MCP:** se piden en el texto («usa `capturar`…»). Necesitan el servidor `motor` activo: Claude Code lo pide aprobar la primera vez (`/mcp`; o `"enabledMcpjsonServers": ["motor"]` en `.claude/settings.local.json`). Las herramientas se cargan al empezar la sesión.
 
 ### Pruebas

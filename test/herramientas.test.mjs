@@ -18,7 +18,7 @@ const { servir } = await import('../tools/servidor.mjs');
 test('revisar encuentra los errores sembrados', () => {
   const dir = fs.mkdtempSync(path.join(ROOT, 'output', '.prueba-'));
   try {
-    const plantilla = fs.readFileSync(path.join(ROOT, '.claude/skills/crear-presentacion/plantilla.html'), 'utf8')
+    const plantilla = fs.readFileSync(path.join(ROOT, '.agents/skills/crear-presentacion/assets/plantilla.html'), 'utf8')
       .replace(/(?<=(?:src|href)=")\.\.\/\.\.\//g, path.relative(dir, ROOT) + '/');
     const html = plantilla.replace(/<div class="stage">[\s\S]*<\/div>\n<\/main>/, `<div class="stage">
 <section class="slide" id="a" data-section="x" data-title="x" data-fx="no-existe"><p style="color:#ff0000">x</p></section>
@@ -90,8 +90,11 @@ test('MCP: herramientas, recursos y skills', async () => {
   assert.deepEqual(tools, JSON.parse(fs.readFileSync(FIJO, 'utf8')), 'tools/list ha cambiado (MOTOR_FIJAR=1 npm test si es a propósito)');
   const uris = recursos.resources.map((r) => r.uri);
   for (const u of ['motor://guia', 'motor://catalogo', 'motor://estilos', 'motor://react-bits/recetas', 'motor://deck/motor-pruebas', 'skill://crear-presentacion/SKILL.md']) assert.ok(uris.includes(u), u);
-  assert.deepEqual(skills.skills.map((s) => s.frontmatter.name).sort(), ['crear-presentacion', 'portar-react-bits']);
-  assert.deepEqual(prompts.prompts.map((x) => x.name), ['nueva-presentacion', 'mejorar-deck', 'portar-componente']);
+  assert.deepEqual(skills.skills.map((s) => s.frontmatter.name).sort(), ['corregir-guion-presentacion', 'crear-presentacion', 'escribir-guion-presentacion', 'portar-react-bits']);
+  // Cada skill trae sus archivos (references/, assets/) en el manifiesto.
+  const archivos = skills.skills.flatMap((s) => (Array.isArray(s.resources) ? s.resources.map((r) => r.uri) : []));
+  for (const u of ['skill://crear-presentacion/references/catalogo.md', 'skill://crear-presentacion/assets/plantilla.html', 'skill://escribir-guion-presentacion/assets/plantilla-guion.md']) assert.ok(archivos.includes(u), u);
+  assert.deepEqual(prompts.prompts.map((x) => x.name), ['nueva-presentacion', 'escribir-guion', 'corregir-guion', 'mejorar-deck', 'portar-componente']);
 });
 
 test('MCP: catalogo de tipos, un spec rechazado y el índice como recurso', async () => {
@@ -103,4 +106,34 @@ test('MCP: catalogo de tipos, un spec rechazado y el índice como recurso', asyn
   assert.equal(JSON.parse(idx.contents[0].text).diapositivas[0].id, 'portada');
   assert.match(cat.content[0].text, /diapositiva_desde_spec/);
   assert.equal(mal.isError, true);
+});
+
+// Revisión 2026-07-28: sin initialize; cada petición lleva versión y capacidades en _meta.
+async function mcpModerno(llamadas) {
+  const p = spawn(process.execPath, ['tools/mcp/servidor.mjs'], { cwd: ROOT, stdio: ['pipe', 'pipe', 'ignore'] });
+  let buf = '', id = 0;
+  const pend = new Map();
+  p.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 1); if (l.trim()) { const m = JSON.parse(l); pend.get(m.id)?.(m); } } });
+  const _meta = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': { extensions: { 'io.modelcontextprotocol/skills': {} } }, 'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1' } };
+  const rpc = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: i, method, params: { ...params, _meta } }) + '\n'); });
+  try { const out = []; for (const [m, a] of llamadas) out.push(await rpc(m, a)); return out; } finally { p.kill(); }
+}
+
+test('MCP 2026-07-28: discover, resultType, caché, errores y las mismas herramientas', async () => {
+  const [disc, tools, guia, falta, mal] = await mcpModerno([
+    ['server/discover'], ['tools/list'], ['resources/read', { uri: 'motor://guia' }],
+    ['resources/read', { uri: 'motor://deck/no-existe' }],
+    ['tools/call', { name: 'diapositiva_desde_spec', arguments: { deck: 'x', spec: { tipo: 'cifra' } } }],
+  ]);
+  const d = disc.result;
+  assert.ok(d.supportedVersions.includes('2026-07-28'));
+  assert.equal(d.resultType, 'complete');
+  assert.deepEqual(d.capabilities.extensions['io.modelcontextprotocol/skills'], { directoryRead: true });
+  assert.equal(d._meta['io.modelcontextprotocol/serverInfo'].title, 'Motopress');
+  assert.match(d.instructions, /Motor en uso:/);
+  for (const r of [d, tools.result, guia.result]) { assert.ok(r.ttlMs > 0); assert.equal(r.cacheScope, 'private'); }
+  // Misma lista que en la era de initialize (la que fija test/fijos/herramientas.json).
+  assert.deepEqual(tools.result.tools, JSON.parse(fs.readFileSync(FIJO, 'utf8')).tools);
+  assert.equal(falta.error.code, -32602);
+  assert.equal(mal.result.isError, true);
 });

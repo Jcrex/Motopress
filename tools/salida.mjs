@@ -13,6 +13,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Skills del motor (formato Agent Skills, carpeta común entre clientes). .claude/skills es solo un enlace a ella.
+export const SKILLS = path.join(ROOT, '.agents/skills');
 
 const env = (k) => (process.env[k] || '').trim();
 // Proyecto desde el que se trabaja (null: el propio motor).

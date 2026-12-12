@@ -2,12 +2,12 @@
 // Cada escritura se revisa con tools/revisar.mjs antes de guardarla: si añade errores, no se guarda.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, DECKS } from '../salida.mjs';
+import { ROOT, DECKS, SKILLS } from '../salida.mjs';
 import { revisar, archivoDeck } from '../revisar.mjs';
 import { trozos } from '../html.mjs';
 
 export const NOMBRE = /^[a-z0-9][a-z0-9-]{0,60}$/;
-const PLANTILLA = path.join(ROOT, '.claude/skills/crear-presentacion/plantilla.html');
+const PLANTILLA = path.join(SKILLS, 'crear-presentacion/assets/plantilla.html');
 
 export function rutaDeck(deck) {
   if (!NOMBRE.test(deck) && !/^atlas\/[a-z0-9-]+$/.test(deck)) throw new Error(`Nombre de deck no válido: «${deck}» (minúsculas, números y guiones)`);

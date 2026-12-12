@@ -17,8 +17,9 @@ Cómo trabajar (calibración del 28-nov-2026, ver `planning/mcp/pi-arnes-2026-11
 
 Flujo de un deck:
 
-1. Un guion breve, salvo que ya venga dado: una idea por diapositiva y su forma (cifra, tabla, gráfico,
-   proceso, comparación, imagen o diagrama).
+1. Un guion, salvo que ya venga dado. Usa la skill `escribir-guion-presentacion`: una idea por
+   diapositiva, con su tipo y el JSON de su spec. Si te dan uno, repásalo con `corregir-guion-presentacion`.
+   Con shell, `node tools/guion.mjs construir <guion.md>` hace los pasos 2 y 3.
 2. `crear_deck` con un nombre en minúsculas y guiones.
 3. Una llamada por diapositiva y en orden: `diapositiva_desde_spec`, o `escribir_diapositiva` con HTML
    del catálogo para lo que no cubren los tipos.
